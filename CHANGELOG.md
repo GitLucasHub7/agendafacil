@@ -34,3 +34,9 @@ O teste publicado não inclui pagamento, entrega real de e-mail ou reservas de h
 - 230 testes aprovados na cópia de desenvolvimento; dependências auditadas sem vulnerabilidades conhecidas naquela execução.
 
 As datas acima descrevem quando o trabalho foi preparado. Não representam datas de publicação em produção ou pagamentos homologados.
+
+## Folgas e feriados — 2026-11-28
+
+- Substituída a lista manual de datas por calendário, botão Adicionar dia e remoção individual, com datas exibidas em dia/mês/ano.
+- Preservação das folgas existentes, prevenção de duplicatas e orientação explícita para salvar e tratar reservas já marcadas.
+- Validação: 18 testes de agenda e interface; revisão visual em computador e celular.

@@ -3,6 +3,24 @@ const assert = require('node:assert/strict');
 const { loadPage } = require('../helpers/browser');
 const config = { apiKey: 'fake-key-for-ui-tests', projectId: 'demo-ui-only', appId: 'test' };
 
+test('folgas: preserva datas salvas, evita duplicação e salva adições e remoções', async t => {
+  const p = await loadPage('agenda.html', { url: 'http://localhost/agenda.html?site=site1234567890', config, scripts: ['firebase-config.js', 'auth-shared.js', 'agenda.js'], state: { user: { uid: 'alice' }, callables: { manageBookings: async b => b.action === 'list' ? { role: 'owner', siteName: 'Negócio', start: '09:00', end: '18:00', settings: { enabled: false, days: [1], blockedDates: ['2026-12-25'], services: [{ name: 'Corte', duration: 30, priceCents: 4000 }] }, bookings: [] } : { saved: true } } } });
+  t.after(() => p.w.close()); await p.tick(40);
+  assert.match(p.doc.querySelector('#days-off-list').textContent, /25\/12\/2026/);
+  const input = p.doc.querySelector('#day-off-date'), add = p.doc.querySelector('#add-day-off');
+  add.click(); assert.match(p.doc.querySelector('#day-off-status').textContent, /Escolha uma data/);
+  input.value = '2026-12-25'; add.click(); assert.equal(p.doc.querySelectorAll('#days-off-list li').length, 1);
+  assert.match(p.doc.querySelector('#day-off-status').textContent, /já está/);
+  input.value = '2027-01-01'; input.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+  assert.equal(p.doc.querySelectorAll('#days-off-list li').length, 2);
+  assert.equal(p.calls.callable.filter(([, b]) => b.action === 'saveSettings').length, 0);
+  p.doc.querySelector('[aria-label="Remover folga de 25/12/2026"]').click();
+  p.doc.querySelector('#settings-form').dispatchEvent(new p.w.Event('submit', { cancelable: true })); await p.tick();
+  const saved = p.calls.callable.find(([, b]) => b.action === 'saveSettings');
+  assert.deepEqual(Array.from(saved[1].settings.blockedDates), ['2027-01-01']);
+  p.doc.querySelector('#days-off-list button').click(); assert.equal(p.doc.querySelector('#days-off-empty').hidden, false);
+});
+
 test('painel do funcionário oculta gestão da equipe e configurações', async t => {
   const p = await loadPage('agenda.html', { url: 'http://localhost/agenda.html?site=site1234567890', config, scripts: ['firebase-config.js', 'auth-shared.js', 'agenda.js'], state: { user: { uid: 'ana' }, callables: { manageBookings: async () => ({ role: 'staff', siteName: 'Negócio', start: '09:00', end: '18:00', settings: { enabled: true, days: [1], blockedDates: [], services: [] }, bookings: [] }) } } });
   t.after(() => p.w.close()); await p.tick(40);

@@ -6,6 +6,33 @@
   const date = $('#agenda-date');
   let loadedSettings = false;
   let sequence = 0;
+  let blockedDates = [];
+  function renderDaysOff() {
+    const list = $('#days-off-list'); list.replaceChildren();
+    $('#days-off-empty').hidden = blockedDates.length > 0;
+    for (const value of [...blockedDates].sort()) {
+      const label = value.split('-').reverse().join('/');
+      const row = node('li'); row.append(node('span', label));
+      const remove = node('button', 'Remover'); remove.type = 'button'; remove.className = 'subtle-button';
+      remove.setAttribute('aria-label', 'Remover folga de ' + label);
+      remove.addEventListener('click', () => {
+        blockedDates = blockedDates.filter(date => date !== value); renderDaysOff();
+        $('#day-off-status').textContent = 'Dia removido da lista. Clique em Salvar alterações para confirmar.';
+        $('#day-off-date').focus();
+      });
+      row.append(remove); list.append(row);
+    }
+  }
+  function addDayOff() {
+    const input = $('#day-off-date'); const status = $('#day-off-status'); const value = input.value;
+    if (!input.reportValidity() || !/^\d{4}-\d{2}-\d{2}$/.test(value)) { status.textContent = 'Escolha uma data no calendário antes de adicionar.'; input.focus(); return; }
+    if (blockedDates.includes(value)) { status.textContent = 'Esse dia já está na lista de folgas.'; return; }
+    if (blockedDates.length >= 90) { status.textContent = 'Você pode cadastrar até 90 datas. Remova uma data antiga para adicionar outra.'; return; }
+    blockedDates.push(value); renderDaysOff(); input.value = '';
+    status.textContent = 'Dia adicionado à lista. Clique em Salvar alterações para confirmar.'; input.focus();
+  }
+  $('#add-day-off').addEventListener('click', addDayOff);
+  $('#day-off-date').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addDayOff(); } });
   const money = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   function updateState(enabled) { const badge = $('#agenda-state'); badge.dataset.open = String(enabled); badge.textContent = enabled ? 'Agenda aberta' : 'Agenda pausada'; }
   function node(tag, text) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; return el; }
@@ -38,7 +65,7 @@
         $('#booking-enabled').checked = data.settings.enabled;
         $('#contact-phone').value = data.settings.contactPhone || '';
         $('#weekday-options').querySelectorAll('input').forEach(input => { input.checked = data.settings.days.includes(Number(input.value)); });
-        $('#blocked-dates').value = data.settings.blockedDates.join(', ');
+        blockedDates = [...data.settings.blockedDates]; renderDaysOff();
         services.replaceChildren(); data.settings.services.forEach(serviceRow); loadedSettings = true;
       }
       const list = $('#appointments'); list.replaceChildren();
@@ -102,7 +129,8 @@
     const button = $('#save-settings'); button.disabled = true;
     try {
       const items = [...services.children].map(row => ({ name: row.querySelector('[data-field=name]').value, duration: Number(row.querySelector('[data-field=duration]').value), priceCents: Math.round(Number(row.querySelector('[data-field=price]').value) * 100) }));
-      await call('saveSettings', { settings: { enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: $('#blocked-dates').value.split(/[\s,;]+/).filter(Boolean), services: items } });
+      await call('saveSettings', { settings: { enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: [...blockedDates].sort(), services: items } });
+      $('#day-off-status').textContent = 'Dias de folga salvos.';
       updateState($('#booking-enabled').checked);
       message.textContent = 'Configurações salvas. A agenda ficará disponível no site publicado.';
     } catch (err) { showError(err); } finally { button.disabled = false; }
