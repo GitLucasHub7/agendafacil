@@ -43,3 +43,11 @@ Atualizado em 25/11/2026. Este repositório usa configurações de exemplo; as c
 - [x] Botão para copiar a confirmação da reserva, com orientação caso o navegador negue a cópia.
 - [x] 37 testes de interface e agendamento passaram; arquivos de publicação verificados.
 
+
+## Apresentação e equipe — 28/11/2026
+
+- [x] Visual próprio para suporte, privacidade e termos, com navegação por seções e conteúdo original preservado.
+- [ ] Conferência visual dessas páginas no navegador: ferramenta de prévia indisponível nesta sessão.
+- [ ] Ampliar ícones do logotipo: confirmar se esse é o conjunto desejado.
+- [ ] Definir trabalho em equipe: escolha de profissional, acesso individual de funcionários ou ambos. Hoje a agenda é compartilhada; o texto do editor sobre escolher profissional precisa acompanhar a implementação.
+
