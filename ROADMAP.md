@@ -41,5 +41,5 @@ Atualizado em 25/11/2026. Este repositório usa configurações de exemplo; as c
 - [x] Lista de horários atualizada após conflito, preservando nome e telefone preenchidos.
 - [x] Bloqueio de envio simultâneo e preservação da chave ao repetir após falha de rede.
 - [x] Botão para copiar a confirmação da reserva, com orientação caso o navegador negue a cópia.
-- [x] 32 testes de interface e agendamento passaram; arquivos de publicação verificados.
+- [x] 37 testes de interface e agendamento passaram; arquivos de publicação verificados.
 
