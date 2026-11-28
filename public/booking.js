@@ -16,6 +16,8 @@
     let requestKey = crypto.randomUUID();
     let sequence = 0;
     let catalog = [];
+    let submitting = false;
+    let confirmed = false;
     function clearTimes(label) { time.replaceChildren(new Option(label, '')); submit.disabled = true; }
     async function loadSlots() {
       const current = ++sequence;
@@ -27,6 +29,7 @@
         clearTimes(data.slots?.length ? 'Escolha um horário' : 'Nenhum horário disponível');
         for (const value of data.slots || []) time.add(new Option(value, value));
         if (!data.slots?.length) message.textContent = 'Não há horários livres nesta data. Escolha outro dia.';
+        return true;
       } catch (err) { if (current === sequence) { clearTimes('Indisponível'); message.textContent = errorText(err); } }
     }
     box.hidden = false;
@@ -62,7 +65,8 @@
     form.addEventListener('change', () => { requestKey = crypto.randomUUID(); });
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (!form.reportValidity() || !time.value) return;
+      if (submitting || confirmed || !form.reportValidity() || !time.value) return;
+      submitting = true;
       fields.disabled = true; message.textContent = 'Confirmando sua reserva…';
       try {
         const result = await call('createBooking', { slug, date: date.value, time: time.value, serviceId: service.value, name: document.getElementById('booking-name').value, phone: document.getElementById('booking-phone').value, consent: document.getElementById('booking-consent').checked, requestKey });
@@ -70,8 +74,24 @@
         const chosen = catalog.find(s => s.id === service.value);
         message.textContent = `Reserva confirmada!\n${site.name} — ${chosen.name}\n${result.date.split('-').reverse().join('/')} às ${result.time} (horário de Brasília).\nCódigo: ${result.code}\nGuarde esta confirmação. Para alterar ou cancelar, fale com o estabelecimento. Nenhum pagamento foi realizado por este formulário.`;
         form.hidden = true;
+        confirmed = true;
+        const confirmation = message.textContent;
+        const copy = document.createElement('button');
+        copy.type = 'button'; copy.textContent = 'Copiar confirmação';
+        const copyStatus = document.createElement('p'); copyStatus.setAttribute('role', 'status');
+        copy.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(confirmation); copyStatus.textContent = 'Confirmação copiada. Guarde onde preferir.'; }
+          catch (_) { copyStatus.textContent = 'Não foi possível copiar automaticamente. Selecione e copie o texto da confirmação acima.'; }
+        });
+        message.after(copy, copyStatus);
         message.focus();
-      } catch (err) { message.textContent = errorText(err); fields.disabled = false; }
+      } catch (err) {
+        if (err.code === 'functions/already-exists') {
+          const refreshed = await loadSlots();
+          if (refreshed) message.textContent = 'Esse horário não está mais disponível. Atualizamos a lista; escolha outro horário ou dia. Seus dados foram mantidos.';
+        } else message.textContent = errorText(err);
+        fields.disabled = false;
+      } finally { submitting = false; }
     });
   };
 })();

@@ -35,3 +35,11 @@ Atualizado em 25/11/2026. Este repositório usa configurações de exemplo; as c
 - [x] Checkout por período publicado: cartão e boleto exibidos na conferência de 27/11/2026, sem efetuar pagamento.
 - [x] Pix exibido no checkout após cadastro da chave pelo titular e reabertura pelo site, em 27/11/2026. Compensação real ainda não testada.
 - [ ] Bloqueio na revisão do Pix: botão Gerar código permanece desabilitado após atualização do e-mail pelo titular e nova seleção do Pix. Nesta sessão não houve mensagem de validação nem erro de console. Causa ainda não determinada; geração de QR Code e compensação não validadas.
+
+## Melhorias de reservas — 28/11/2026
+
+- [x] Lista de horários atualizada após conflito, preservando nome e telefone preenchidos.
+- [x] Bloqueio de envio simultâneo e preservação da chave ao repetir após falha de rede.
+- [x] Botão para copiar a confirmação da reserva, com orientação caso o navegador negue a cópia.
+- [x] 32 testes de interface e agendamento passaram; arquivos de publicação verificados.
+
