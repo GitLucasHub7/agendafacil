@@ -31,7 +31,7 @@ service cloud.firestore {
               && d.logoImage.size() <= 700000
               && d.logoImage.split(',').size() == 2
               && d.logoImage.split(',')[0] in ['data:image/png;base64', 'data:image/jpeg;base64', 'data:image/webp;base64'])
-          || (d.logo in ['initial', 'scissors', 'star'] && d.logoImage == '');
+          || (d.logo in ['initial', 'scissors', 'star', 'flower', 'heart', 'diamond', 'sun', 'moon', 'leaf', 'crown', 'sparkle'] && d.logoImage == '');
     }
     function validContent(d) {
       return d.segment in ['barbershop', 'nails', 'salon', 'aesthetics', 'tattoo', 'other']

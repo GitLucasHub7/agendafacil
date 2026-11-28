@@ -6,6 +6,11 @@ const { slugify, isValidSlug } = require("../../functions/lib/slug");
 const ok = { segment: "barbershop", name: "Maicon do Corte", primary: "#C89B3C", background: "#161514", logo: "initial", logoImage: "", schedule: "semanal", work: "solo", start: "09:00", end: "20:00", interval: "30" };
 const bad = (patch, field) => assert.throws(() => validateSiteInput({ ...ok, ...patch }), (e) => e instanceof ValidationError && (!field || e.field === field));
 
+test('novos ícones são aceitos sem imagens; valores arbitrários continuam recusados', () => {
+  for (const logo of ['flower', 'heart', 'diamond', 'sun', 'moon', 'leaf', 'crown', 'sparkle']) assert.equal(validateSiteInput({ ...ok, logo }).clean.logo, logo);
+  bad({ logo: '<svg onload=alert(1)>' }, 'logo');
+});
+
 test("aceita o site padrão do construtor e gera slug", () => {
   const { clean, slug } = validateSiteInput(ok);
   assert.equal(slug, "maicon-do-corte");

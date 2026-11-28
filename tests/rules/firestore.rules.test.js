@@ -188,6 +188,17 @@ test("SPARK update: o dono edita só o CONTEÚDO do próprio rascunho", async ()
   await assertSucceeds(as(W).doc(`sites/${W}s1`).update({ logo: "upload", logoImage: PNG, updatedAt: ts() }));
 });
 
+test('ícones adicionais são permitidos, mas vínculo de equipe não pode ser lido ou criado pelo navegador', async () => {
+  await seedDraft(`${W}s1`);
+  for (const logo of ['flower', 'heart', 'diamond', 'sun', 'moon', 'leaf', 'crown', 'sparkle']) await assertSucceeds(as(W).doc(`sites/${W}s1`).update({ logo, logoImage: '', updatedAt: ts() }));
+  await assertFails(as(W).doc(`sites/${W}s1`).update({ logo: 'unknown', updatedAt: ts() }));
+  for (const uid of [W, B, null]) {
+    await assertFails(as(uid).doc('teamMembers/fake').set({ uid: W, ownerUid: W, siteId: `${W}s1`, professionalId: 'fake' }));
+    await assertFails(as(uid).collection('teamMembers').get());
+    await assertFails(as(uid).doc('teamMembers/fake').get());
+  }
+});
+
 test("SPARK update: NEGADO para outro usuário, sem login, ou ao tocar em ESTADO", async () => {
   await seedDraft(`${W}s1`);
   const ref = (uid) => as(uid).doc(`sites/${W}s1`);

@@ -3,6 +3,8 @@
     const box = document.getElementById('booking-box');
     const message = document.getElementById('booking-message');
     const form = document.getElementById('booking-form');
+    const professional = document.getElementById('booking-professional');
+    let professionals = [];
     const service = document.getElementById('booking-service');
     const date = document.getElementById('booking-date');
     const time = document.getElementById('booking-time');
@@ -23,8 +25,9 @@
       const current = ++sequence;
       clearTimes('Carregando horários…');
       message.textContent = '';
+      if (professional.required && !professional.value) { clearTimes('Escolha um profissional'); return; }
       try {
-        const data = await call('getBookingAvailability', { slug, date: date.value, serviceId: service.value });
+        const data = await call('getBookingAvailability', { slug, date: date.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}) });
         if (current !== sequence) return;
         clearTimes(data.slots?.length ? 'Escolha um horário' : 'Nenhum horário disponível');
         for (const value of data.slots || []) time.add(new Option(value, value));
@@ -47,6 +50,12 @@
         document.getElementById('business-contact').hidden = false;
       }
       if (!data.enabled) { message.textContent = 'O estabelecimento ainda não abriu a agenda online.'; form.hidden = true; return; }
+      professionals = data.professionals || [];
+      document.getElementById('booking-professional-field').hidden = !data.team;
+      professional.required = !!data.team;
+      professional.replaceChildren(new Option('Escolha quem vai atender', ''));
+      for (const p of professionals) professional.add(new Option(p.name, p.id));
+      if (data.team && !professionals.length) { message.textContent = 'Nenhum profissional disponível no momento. Fale com o estabelecimento.'; form.hidden = true; return; }
       catalog = data.services;
       for (const item of catalog) {
         const price = (item.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -59,6 +68,7 @@
       form.hidden = false;
       await loadSlots();
     } catch (err) { message.textContent = errorText(err); return; }
+    professional.addEventListener('change', loadSlots);
     date.addEventListener('change', loadSlots);
     service.addEventListener('change', loadSlots);
     time.addEventListener('change', () => { submit.disabled = !time.value; });
@@ -69,10 +79,10 @@
       submitting = true;
       fields.disabled = true; message.textContent = 'Confirmando sua reserva…';
       try {
-        const result = await call('createBooking', { slug, date: date.value, time: time.value, serviceId: service.value, name: document.getElementById('booking-name').value, phone: document.getElementById('booking-phone').value, consent: document.getElementById('booking-consent').checked, requestKey });
+        const result = await call('createBooking', { slug, date: date.value, time: time.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}), name: document.getElementById('booking-name').value, phone: document.getElementById('booking-phone').value, consent: document.getElementById('booking-consent').checked, requestKey });
         if (result.status !== 'confirmed') { message.textContent = 'Esta reserva foi cancelada. Recarregue a página para reservar novamente.'; return; }
         const chosen = catalog.find(s => s.id === service.value);
-        message.textContent = `Reserva confirmada!\n${site.name} — ${chosen.name}\n${result.date.split('-').reverse().join('/')} às ${result.time} (horário de Brasília).\nCódigo: ${result.code}\nGuarde esta confirmação. Para alterar ou cancelar, fale com o estabelecimento. Nenhum pagamento foi realizado por este formulário.`;
+        message.textContent = `Reserva confirmada!\n${site.name} — ${chosen.name}${professional.value ? ' · ' + professionals.find(p => p.id === professional.value)?.name : ''}\n${result.date.split('-').reverse().join('/')} às ${result.time} (horário de Brasília).\nCódigo: ${result.code}\nGuarde esta confirmação. Para alterar ou cancelar, fale com o estabelecimento. Nenhum pagamento foi realizado por este formulário.`;
         form.hidden = true;
         confirmed = true;
         const confirmation = message.textContent;

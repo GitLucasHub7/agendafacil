@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const { slugify, isValidSlug } = require("./slug");
 
 const SEGMENTS = ["barbershop", "nails", "salon", "aesthetics", "tattoo", "other"];
-const LOGOS = ["initial", "scissors", "star", "upload"];
+const LOGOS = ["initial", "scissors", "star", "flower", "heart", "diamond", "sun", "moon", "leaf", "crown", "sparkle", "upload"];
 const SCHEDULES = ["semanal", "mensal"];
 const WORKS = ["solo", "team"];
 const INTERVALS = ["30", "45", "60"];

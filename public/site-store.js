@@ -9,7 +9,7 @@
 (function (global) {
   const CONTENT_FIELDS = ["segment", "name", "primary", "background", "logo", "logoImage", "schedule", "work", "start", "end", "interval"];
   const SEGMENTS = ["barbershop", "nails", "salon", "aesthetics", "tattoo", "other"];
-  const ICON_LOGOS = ["initial", "scissors", "star"];
+  const ICON_LOGOS = ["initial", "scissors", "star", "flower", "heart", "diamond", "sun", "moon", "leaf", "crown", "sparkle"];
   const SCHEDULES = ["semanal", "mensal"];
   const WORKS = ["solo", "team"];
   const INTERVALS = ["30", "45", "60"];

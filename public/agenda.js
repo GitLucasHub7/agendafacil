@@ -30,6 +30,8 @@
       const data = await call('list', { date: date.value });
       if (current !== sequence) return;
       $('#business-name').textContent = data.siteName;
+      document.querySelectorAll('[data-owner-only]').forEach(el => { el.hidden = data.role === 'staff'; });
+      renderTeam(data);
       updateState(data.settings.enabled);
       $('#business-hours').textContent = `Horário de atendimento: ${data.start}–${data.end}. Para mudar, edite o site. Há antecedência mínima de uma hora e reservas até 60 dias à frente.`;
       if (!loadedSettings) {
@@ -49,6 +51,7 @@
       }
       for (const booking of data.bookings) {
         const card = node('article'); card.className = 'appointment';
+        if (booking.professionalName) card.append(node('p', 'Profissional: ' + booking.professionalName));
         card.append(node('h3', `${booking.time} · ${booking.service}`), node('p', `${booking.name} · ${booking.phone}`), node('p', `${booking.duration} min · ${money(booking.priceCents)} · ${booking.status === 'confirmed' ? 'Confirmada' : 'Cancelada'}`));
         if (booking.status === 'confirmed') {
           const cancel = node('button', 'Cancelar reserva'); cancel.type = 'button'; cancel.className = 'secondary';
@@ -64,6 +67,31 @@
       message.textContent = '';
     } catch (err) { if (current === sequence) showError(err); }
   }
+  function renderTeam(data) {
+    const list = $('#team-list'); list.replaceChildren();
+    if (data.role === 'staff') return;
+    const professionals = data.settings.professionals || [];
+    if (!professionals.length) list.append(node('p', 'Ainda não há profissionais cadastrados. A agenda funciona com um atendimento de cada vez.'));
+    for (const p of professionals) {
+      const card = node('article'); card.className = 'team-card';
+      card.append(node('h3', p.name), node('p', p.active ? 'Recebendo reservas' : 'Pausado'));
+      const membership = (data.members || []).find(m => m.professionalId === p.id);
+      card.append(node('p', membership ? 'Acesso: ' + membership.email : 'Sem acesso individual'));
+      function action(label, handler) { const button = node('button', label); button.type = 'button'; button.className = 'subtle-button'; button.addEventListener('click', async () => { button.disabled = true; try { if (await handler() !== false) await load(); } catch (err) { showError(err); } finally { button.disabled = false; } }); card.append(button); }
+      action(p.active ? 'Pausar profissional' : 'Reativar', () => call('updateProfessional', { professionalId: p.id, name: p.name, active: !p.active }));
+      action('Renomear', async () => { const name = prompt('Nome público do profissional:', p.name); if (name === null) return false; await call('updateProfessional', { professionalId: p.id, name, active: p.active }); });
+      if (p.active) {
+        const label = node('label', 'E-mail da conta do funcionário'); const email = node('input'); email.type = 'email'; email.maxLength = 254; email.placeholder = 'nome@exemplo.com'; label.append(email); card.append(label);
+        action('Liberar acesso', async () => { if (!email.value || !email.reportValidity()) return false; await call('grantMember', { professionalId: p.id, email: email.value }); });
+      }
+      if (membership) action('Remover acesso', async () => { if (!confirm('Remover o acesso desta conta? As reservas serão preservadas.')) return false; await call('revokeMember', { professionalId: p.id }); });
+      list.append(card);
+    }
+  }
+  $('#professional-form').addEventListener('submit', async event => {
+    event.preventDefault(); const button = event.submitter || $('#professional-form button'); button.disabled = true;
+    try { await call('addProfessional', { name: $('#professional-name').value }); $('#professional-name').value = ''; await load(); } catch (err) { showError(err); } finally { button.disabled = false; }
+  });
   if (!siteId || !/^[A-Za-z0-9]{10,40}$/.test(siteId)) { message.textContent = 'Abra a agenda pelo painel de sites.'; return; }
   await AF.requireUser();
   date.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());

@@ -1,7 +1,8 @@
 const crypto = require('node:crypto');
 const { HttpsError } = require('firebase-functions/v2/https');
-const { requireAuth, parseSiteId, loadOwnedSite } = require('./sites');
+const { requireAuth, parseSiteId } = require('./sites');
 const { isValidSlug } = require('./slug');
+const { makeTeams } = require('./teams');
 const DAY = 86400000;
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const fail = (code, message) => { throw new HttpsError(code, message); };
@@ -40,7 +41,8 @@ function validateSettings(input) {
   blockedDates.forEach(dateValue);
   return { enabled: input.enabled, contactPhone, days, services, blockedDates: [...new Set(blockedDates)], timeZone: 'America/Sao_Paulo' };
 }
-function slotsFor(site, settings, date, serviceId, occupied, now) {
+function slotsFor(site, settings, date, serviceId, occupied, now, professionalId = '') {
+  if ((professionalId || settings.professionals?.length) && !(settings.professionals || []).some(p => p.id === professionalId && p.active)) fail('invalid-argument', 'Selecione um profissional disponível.');
   const service = settings.services?.find(s => s.id === serviceId);
   if (!service) fail('invalid-argument', 'Selecione um serviço disponível.');
   if (!settings.enabled || !settings.days.includes(new Date(date + 'T12:00:00Z').getUTCDay()) || settings.blockedDates.includes(date)) return [];
@@ -49,12 +51,13 @@ function slotsFor(site, settings, date, serviceId, occupied, now) {
     const time = clock(start);
     if (Date.parse(`${date}T${time}:00-03:00`) < now + 60 * 60000) continue;
     let free = true;
-    for (let m = start; m < start + service.duration; m += 15) if (occupied[String(m)]) free = false;
+    for (let m = start; m < start + service.duration; m += 15) if (occupied[String(m)] || (professionalId && occupied[`${professionalId}:${m}`])) free = false;
     if (free) slots.push(time);
   }
   return slots;
 }
-function makeBookings({ db, now = () => Date.now() }) {
+function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
+  const teams = makeTeams({ db, getUserByEmail, now });
   const settingsRef = id => db.collection('bookingSettings').doc(id);
   const dayRef = (id, date) => db.collection('bookingDays').doc(`${id}_${date}`);
   async function published(slug, tx) {
@@ -70,11 +73,11 @@ function makeBookings({ db, now = () => Date.now() }) {
     const setting = await settingsRef(site.siteId).get();
     if (!setting.exists || !setting.data().enabled) return { enabled: false, services: [], contactPhone: setting.data()?.contactPhone || '' };
     const config = setting.data();
-    const result = { enabled: true, contactPhone: config.contactPhone || '', services: config.services, timeZone: config.timeZone, today: today(now()), lastDate: today(now() + 60 * DAY) };
+    const result = { professionals: (config.professionals || []).filter(p => p.active).map(p => ({ id: p.id, name: p.name })), team: !!config.professionals?.length, enabled: true, contactPhone: config.contactPhone || '', services: config.services, timeZone: config.timeZone, today: today(now()), lastDate: today(now() + 60 * DAY) };
     if (body.date && body.serviceId) {
       const date = bookingDate(body.date, now());
       const day = await dayRef(site.siteId, date).get();
-      result.slots = slotsFor(site, config, date, body.serviceId, day.data()?.occupied || {}, now());
+      result.slots = slotsFor(site, config, date, body.serviceId, day.data()?.occupied || {}, now(), body.professionalId);
     }
     return result;
   }
@@ -88,7 +91,8 @@ function makeBookings({ db, now = () => Date.now() }) {
     if (b.consent !== true) fail('invalid-argument', 'Confirme o uso dos dados para este agendamento.');
     const ip = request.rawRequest?.ip;
     if (!ip) fail('failed-precondition', 'Não foi possível validar a origem da reserva.');
-    const fingerprint = hash(JSON.stringify([date, b.time, b.serviceId, b.name.trim(), phone]));
+    if (b.professionalId !== undefined && (typeof b.professionalId !== 'string' || b.professionalId.length > 40)) fail('invalid-argument', 'Profissional inválido.');
+    const fingerprint = hash(JSON.stringify([date, b.time, b.serviceId, b.name.trim(), phone, ...(b.professionalId ? [b.professionalId] : [])]));
     return db.runTransaction(async tx => {
       const site = await published(b.slug, tx);
       const siteSnap = await tx.get(db.collection('sites').doc(site.siteId));
@@ -107,36 +111,47 @@ function makeBookings({ db, now = () => Date.now() }) {
       const day = await tx.get(dayRef(site.siteId, date));
       if ((day.data()?.bookingIds || []).length >= 300) fail('resource-exhausted', 'Este dia atingiu o limite de reservas. Fale com o estabelecimento.');
       const occupied = { ...(day.data()?.occupied || {}) };
-      if (!slotsFor(site, config, date, b.serviceId, occupied, now()).includes(b.time)) fail('already-exists', 'Esse horário não está mais disponível. Escolha outro.');
+      if (!slotsFor(site, config, date, b.serviceId, occupied, now(), b.professionalId).includes(b.time)) fail('already-exists', 'Esse horário não está mais disponível. Escolha outro.');
       const rateRefs = [db.collection('bookingLimits').doc(hash(`ip:${ip}:${Math.floor(now() / 3600000)}`)), db.collection('bookingLimits').doc(hash(`phone:${site.siteId}:${phone}:${today(now())}`))];
       const rates = await Promise.all(rateRefs.map(r => tx.get(r)));
       if ((rates[0].data()?.count || 0) >= 10 || (rates[1].data()?.count || 0) >= 3) fail('resource-exhausted', 'Limite de reservas atingido. Fale diretamente com o estabelecimento.');
       const service = config.services.find(s => s.id === b.serviceId);
       const cells = [];
-      for (let m = minutes(b.time); m < minutes(b.time) + service.duration; m += 15) { occupied[String(m)] = bookingId; cells.push(String(m)); }
-      tx.set(ref, { siteId: site.siteId, ownerUid, slug: b.slug, date, time: b.time, service: service.name, duration: service.duration, priceCents: service.priceCents, name: b.name.trim(), phone, status: 'confirmed', cells, fingerprint, createdAtMs: now(), consentAtMs: now() });
+      for (let m = minutes(b.time); m < minutes(b.time) + service.duration; m += 15) { const cell = b.professionalId ? `${b.professionalId}:${m}` : String(m); occupied[cell] = bookingId; cells.push(cell); }
+      tx.set(ref, { siteId: site.siteId, ownerUid, slug: b.slug, date, time: b.time, service: service.name, duration: service.duration, priceCents: service.priceCents, professionalId: b.professionalId || '', professionalName: config.professionals?.find(p => p.id === b.professionalId)?.name || '', name: b.name.trim(), phone, status: 'confirmed', cells, fingerprint, createdAtMs: now(), consentAtMs: now() });
       tx.set(dayRef(site.siteId, date), { siteId: site.siteId, ownerUid, date, occupied, bookingIds: [...new Set([...(day.data()?.bookingIds || []), bookingId])] });
       rates.forEach((s, i) => tx.set(rateRefs[i], { count: (s.data()?.count || 0) + 1, expiresAt: new Date(now() + 2 * DAY) }));
       return { bookingId, code: bookingId.slice(0, 10).toUpperCase(), status: 'confirmed', date, time: b.time };
     });
   }
   async function manage(request) {
-    const { uid } = requireAuth(request);
+    const auth = requireAuth(request);
+    const { uid } = auth;
     const b = request.data || {};
+    if (b.action === 'myTeams') return teams.myTeams(auth);
     const siteId = parseSiteId(b.siteId);
-    const { data: site } = await loadOwnedSite(db, siteId, uid);
+    const access = await teams.access(siteId, auth);
+    const { site } = access;
+    if (!['list', 'cancel'].includes(b.action) && !access.owner) fail('permission-denied', 'Somente o dono pode configurar a agenda.');
+    if (['addProfessional', 'updateProfessional', 'grantMember', 'revokeMember'].includes(b.action)) return teams.manage(siteId, auth, b);
     if (b.action === 'saveSettings') {
       const config = validateSettings(b.settings);
       if (config.enabled && !config.contactPhone) fail('invalid-argument', 'Cadastre um telefone público para os clientes poderem remarcar ou cancelar.');
-      await settingsRef(siteId).set({ ...config, ownerUid: uid, updatedAtMs: now() });
+      await db.runTransaction(async tx => {
+        const a = await teams.access(siteId, auth, tx);
+        if (!a.owner) fail('permission-denied', 'Somente o dono pode configurar a agenda.');
+        const previous = await tx.get(settingsRef(siteId));
+        tx.set(settingsRef(siteId), { ...config, professionals: previous.data()?.professionals || [], ownerUid: uid, updatedAtMs: now() });
+      });
       return { saved: true };
     }
     if (b.action === 'cancel') {
       if (typeof b.bookingId !== 'string' || !/^[a-f0-9]{64}$/.test(b.bookingId)) fail('invalid-argument', 'Reserva inválida.');
       return db.runTransaction(async tx => {
+        const permission = await teams.access(siteId, auth, tx);
         const ref = db.collection('bookings').doc(b.bookingId);
         const booking = await tx.get(ref);
-        if (!booking.exists || booking.data().siteId !== siteId || booking.data().ownerUid !== uid) fail('not-found', 'Reserva não encontrada.');
+        if (!booking.exists || booking.data().siteId !== siteId || booking.data().ownerUid !== permission.site.ownerUid || (!permission.owner && booking.data().professionalId !== permission.professionalId)) fail('not-found', 'Reserva não encontrada.');
         const value = booking.data();
         const refDay = dayRef(siteId, value.date);
         const day = await tx.get(refDay);
@@ -152,7 +167,10 @@ function makeBookings({ db, now = () => Date.now() }) {
     const [config, day] = await Promise.all([settingsRef(siteId).get(), dayRef(siteId, date).get()]);
     const ids = day.data()?.bookingIds || [];
     const bookings = await Promise.all(ids.map(id => db.collection('bookings').doc(id).get()));
-    return { siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings: config.exists ? config.data() : { enabled: false, days: [1, 2, 3, 4, 5, 6], blockedDates: [], services: [{ id: 'service1', name: 'Atendimento', duration: 30, priceCents: 0 }] }, bookings: bookings.filter(s => s.exists && s.data().ownerUid === uid && s.data().siteId === siteId).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => a.time.localeCompare(b.time)) };
+    const members = access.owner ? (await db.collection('teamMembers').where('siteId', '==', siteId).get()).docs.map(s => ({ professionalId: s.data().professionalId, email: s.data().email })) : [];
+    // Recheck after reads so a concurrent revocation is not silently ignored.
+    const finalAccess = await teams.access(siteId, auth);
+    return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings: config.exists ? config.data() : { enabled: false, days: [1, 2, 3, 4, 5, 6], blockedDates: [], services: [{ id: 'service1', name: 'Atendimento', duration: 30, priceCents: 0 }] }, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => a.time.localeCompare(b.time)) };
   }
   return { availability, create, manage };
 }

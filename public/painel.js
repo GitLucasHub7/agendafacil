@@ -202,6 +202,13 @@
     $("#loading-state").hidden = true;
     say("Não foi possível carregar seus sites agora. Tente recarregar a página.");
   };
+  if (!spark) {
+    AF.functions.httpsCallable('manageBookings')({ action: 'myTeams' }).then(result => {
+      const teams = result.data.teams || [];
+      $('#my-teams').hidden = !teams.length;
+      for (const team of teams) $('#my-team-links').append(el('a', { class: 'btn secondary', href: 'agenda.html?site=' + encodeURIComponent(team.siteId), text: team.name + ' · Minha agenda' }));
+    }).catch(() => { $('#my-teams').hidden = false; $('#my-team-links').textContent = 'Não foi possível carregar suas equipes. Recarregue a página para tentar novamente.'; });
+  }
   // Consultas restritas ao dono (as regras do Firestore exigem ownerUid == uid).
   AF.db.collection("sites").where("ownerUid", "==", user.uid).onSnapshot((snap) => { sites = snap.docs.map((d) => ({ id: d.id, data: d.data() })); loaded.sites = true; render(); }, onError);
   AF.db.collection("subscriptions").where("ownerUid", "==", user.uid).onSnapshot((snap) => { subs = new Map(snap.docs.map((d) => [d.id, d.data()])); loaded.subs = true; render(); }, onError);

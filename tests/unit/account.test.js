@@ -13,6 +13,17 @@ function setupDelete(w) {
   return { del, deleted, order, fresh };
 }
 
+test('exclusão remove acessos da equipe como dono e como funcionário, preservando outros vínculos', async () => {
+  const w = world(); const { del, fresh } = setupDelete(w);
+  w.db.seed('teamMembers/owned', { ownerUid: 'alice', uid: 'bob' });
+  w.db.seed('teamMembers/member', { ownerUid: 'bob', uid: 'alice' });
+  w.db.seed('teamMembers/other', { ownerUid: 'bob', uid: 'carol' });
+  await del({ auth: fresh('alice'), data: { confirm: 'EXCLUIR' } });
+  assert.equal(w.db._store.has('teamMembers/owned'), false);
+  assert.equal(w.db._store.has('teamMembers/member'), false);
+  assert.equal(w.db._store.has('teamMembers/other'), true);
+});
+
 test("não exclui conta enquanto uma criação de assinatura tiver resultado incerto", async () => {
   const w = world();
   const { del, deleted, fresh } = setupDelete(w);

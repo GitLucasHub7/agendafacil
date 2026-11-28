@@ -26,7 +26,7 @@ const appBaseUrl = defineString("APP_BASE_URL", { default: "" });
 const enforceAppCheck = defineBoolean("ENFORCE_APP_CHECK", { default: false });
 const guard = (handler) => withAppCheck(handler, () => enforceAppCheck.value());
 const { makeBookings } = require('./lib/bookings');
-const bookings = makeBookings({ db });
+const bookings = makeBookings({ db, getUserByEmail: email => getAuth().getUserByEmail(email) });
 exports.getBookingAvailability = onCall(guard(bookings.availability));
 exports.createBooking = onCall(guard(bookings.create));
 exports.manageBookings = onCall(guard(bookings.manage));

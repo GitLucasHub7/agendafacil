@@ -118,6 +118,8 @@
     }
     if (config.logo === "scissors") return "✂";
     if (config.logo === "star") return "✦";
+    const symbols = {"flower":"✿","heart":"♡","diamond":"◇","sun":"☀","moon":"☾","leaf":"❧","crown":"♕","sparkle":"✧"};
+    if (Object.prototype.hasOwnProperty.call(symbols, config.logo)) return symbols[config.logo];
     return escapeHTML((config.name || "A").trim().charAt(0).toUpperCase() || "A");
   }
 

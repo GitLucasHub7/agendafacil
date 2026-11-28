@@ -47,7 +47,9 @@ Atualizado em 25/11/2026. Este repositório usa configurações de exemplo; as c
 ## Apresentação e equipe — 28/11/2026
 
 - [x] Visual próprio para suporte, privacidade e termos, com navegação por seções e conteúdo original preservado.
-- [ ] Conferência visual dessas páginas no navegador: ferramenta de prévia indisponível nesta sessão.
-- [ ] Ampliar ícones do logotipo: confirmar se esse é o conjunto desejado.
-- [ ] Definir trabalho em equipe: escolha de profissional, acesso individual de funcionários ou ambos. Hoje a agenda é compartilhada; o texto do editor sobre escolher profissional precisa acompanhar a implementação.
+- [x] Conferência visual local de privacidade e equipe, incluindo tela móvel sem rolagem horizontal.
+- [x] Oito novos ícones de logotipo, mantendo inicial, tesoura, estrela e envio de imagem.
+- [x] Escolha de profissional na reserva e acesso individual de funcionários verificados, restrito às reservas atribuídas. Dias e serviços continuam comuns ao negócio.
+- [x] Revogação de acesso e concorrência testadas; documentação em docs/EQUIPE.md.
+- [ ] Validar o fluxo com o dono e um funcionário real; não foram concedidos acessos reais durante a implementação.
 

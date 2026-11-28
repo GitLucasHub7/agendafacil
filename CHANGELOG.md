@@ -1,5 +1,13 @@
 # Evolução
 
+## Equipe e identidade visual — 2026-11-28
+
+- Reserva por profissional, controle de conflitos separado e proteção das reservas anteriores.
+- Acesso individual limitado, com e-mail confirmado, revogação e limpeza dos vínculos na exclusão de conta.
+- Oito opções adicionais de logo e explicações atualizadas em suporte, privacidade e termos.
+- Validação local: 252 testes unitários (incluindo duas adições verificadas separadamente), 21 de regras/integração e 2 do ambiente local.
+- Pix permanece pendente de diagnóstico do provedor; nenhuma cobrança real foi realizada nesta etapa.
+
 ## Demonstração gratuita publicada — 2026-11-09
 
 - Publicação apenas de Hosting e regras de rascunhos, sem habilitar faturamento ou Functions.

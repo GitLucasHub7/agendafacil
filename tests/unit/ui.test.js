@@ -363,7 +363,7 @@ test("painel: excluir conta pede confirmação digitada, mostra erros do servido
 
   panel.prompts.answer = null; // cancelou
   await click();
-  assert.equal(panel.calls.callable.length, 0);
+  assert.equal(panel.calls.callable.filter(([name]) => name === 'deleteAccount').length, 0);
   panel.prompts.answer = "excluir"; // digitou errado
   await click();
   assert.match(panel.doc.querySelector("#panel-message").textContent, /Digite EXCLUIR/);

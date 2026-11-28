@@ -3,6 +3,31 @@ const assert = require('node:assert/strict');
 const { loadPage } = require('../helpers/browser');
 const config = { apiKey: 'fake-key-for-ui-tests', projectId: 'demo-ui-only', appId: 'test' };
 
+test('painel do funcionário oculta gestão da equipe e configurações', async t => {
+  const p = await loadPage('agenda.html', { url: 'http://localhost/agenda.html?site=site1234567890', config, scripts: ['firebase-config.js', 'auth-shared.js', 'agenda.js'], state: { user: { uid: 'ana' }, callables: { manageBookings: async () => ({ role: 'staff', siteName: 'Negócio', start: '09:00', end: '18:00', settings: { enabled: true, days: [1], blockedDates: [], services: [] }, bookings: [] }) } } });
+  t.after(() => p.w.close()); await p.tick(40);
+  assert.equal(p.doc.querySelector('#equipe').hidden, true);
+  assert.equal(p.doc.querySelector('#configuracoes').hidden, true);
+  assert.equal(p.doc.querySelector('#reservas').hidden, false);
+});
+
+test('equipe exige escolha de profissional e envia a escolha na reserva', async t => {
+  const p = await loadPage('site.html', { url: 'https://example.test/s/negocio', scripts: ['render-shared.js', 'booking.js'], state: { callables: {
+    getBookingAvailability: async b => b.date ? { slots: ['10:00'] } : { enabled: true, team: true, professionals: [{ id: 'ana', name: 'Ana' }], today: '2026-11-20', lastDate: '2026-12-20', services: [{ id: 'service1', name: 'Corte', duration: 30, priceCents: 4500 }] },
+    createBooking: async b => ({ status: 'confirmed', code: 'ABC123', date: b.date, time: b.time })
+  } } });
+  t.after(() => p.w.close());
+  await p.w.initBooking({ name: 'Negócio' });
+  assert.equal(p.doc.querySelector('#booking-professional-field').hidden, false);
+  assert.equal(p.doc.querySelector('#booking-submit').disabled, true);
+  const select = p.doc.querySelector('#booking-professional'); select.value = 'ana'; select.dispatchEvent(new p.w.Event('change', { bubbles: true })); await p.tick();
+  p.doc.querySelector('#booking-time').value = '10:00';
+  p.doc.querySelector('#booking-name').value = 'Cliente'; p.doc.querySelector('#booking-phone').value = '11999999999'; p.doc.querySelector('#booking-consent').checked = true;
+  p.doc.querySelector('#booking-form').dispatchEvent(new p.w.Event('submit', { cancelable: true })); await p.tick();
+  assert.equal(p.calls.callable.find(([name]) => name === 'createBooking')[1].professionalId, 'ana');
+  assert.match(p.doc.querySelector('#booking-message').textContent, /Ana/);
+});
+
 test('carregamento e mensagem de site inexistente desaparecem quando ocultados', async t => {
   const p = await loadPage('site.html', { scripts: [] });
   t.after(() => p.w.close());
