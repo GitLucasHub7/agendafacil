@@ -40,3 +40,9 @@ As datas acima descrevem quando o trabalho foi preparado. Não representam datas
 - Substituída a lista manual de datas por calendário, botão Adicionar dia e remoção individual, com datas exibidas em dia/mês/ano.
 - Preservação das folgas existentes, prevenção de duplicatas e orientação explícita para salvar e tratar reservas já marcadas.
 - Validação: 18 testes de agenda e interface; revisão visual em computador e celular.
+
+## Cores de fundo — 2026-11-29
+
+- Paleta ampliada de 4 para 12 fundos: Areia, Rosé, Lavanda, Céu, Sálvia, Terracota, Vinho e Oceano complementam os existentes.
+- Grade responsiva e foco de teclado visível. Contraste de texto continua automático conforme o fundo escolhido.
+- 28 testes de renderização e interface passaram.
