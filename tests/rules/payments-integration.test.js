@@ -52,6 +52,47 @@ function setup() {
   return { gw, create, engine, deps, advance: (ms) => { time += ms; }, save: makeSaveSite(deps) };
 }
 
+test('lançamento: aprovação simulada publica, equipe agenda em paralelo, funcionário cancela e perde acesso após revogação', async () => {
+  const { makeBookings } = require('../../functions/lib/bookings');
+  const w = setup(); const owner = authFor('launch_owner'); const staff = authFor('launch_staff');
+  const { siteId } = await w.save({ auth: owner, data: { site: { ...baseSite, name: 'Fluxo Completo Equipe', work: 'team', logo: 'flower', background: '#E7E0F3' } } });
+  const b = makeBookings({ db, now: w.deps.now, getUserByEmail: async email => ({ uid: staff.uid, email, emailVerified: true, disabled: false }) });
+  const manage = (auth, action, data = {}) => b.manage({ auth, data: { siteId, action, ...data } });
+  const settings = { enabled: true, contactPhone: '11900000000', days: [0,1,2,3,4,5,6], blockedDates: ['2026-06-03'], services: [{ name: 'Atendimento', duration: 45, priceCents: 6000 }] };
+  await manage(owner, 'saveSettings', { settings });
+  await manage(owner, 'addProfessional', { name: 'Profissional Um' });
+  await manage(owner, 'addProfessional', { name: 'Profissional Dois' });
+  const [first, second] = (await manage(owner, 'list', { date: '2026-06-02' })).settings.professionals;
+  await manage(owner, 'grantMember', { professionalId: first.id, email: 'launch_staff@example.test' });
+  await assert.rejects(b.availability({ data: { slug: 'fluxo-completo-equipe' } }), e => e.code === 'not-found');
+  await w.create({ auth: owner, data: { siteId } });
+  const pre = [...w.gw.pre.values()][0]; w.gw.authorize(pre.id);
+  const charge = w.gw.charge(pre.id, 'approved');
+  const webhook = makeWebhook({ ...w.deps, engine: w.engine, getSecret: () => 'LOCAL-ONLY-SECRET' });
+  const requestId = 'launch-approval';
+  const req = { method: 'POST', query: { 'data.id': charge.invoiceId, type: 'subscription_authorized_payment' }, headers: { 'x-request-id': requestId, 'x-signature': signForTest({ secret: 'LOCAL-ONLY-SECRET', dataId: charge.invoiceId, requestId, ts: Date.now() }) } };
+  const response = { status(code) { this.code = code; return this; }, send() { return this; } };
+  await webhook(req, response); assert.equal(response.code, 200);
+  assert.equal((await db.collection('sites').doc(siteId).get()).data().published, true);
+  const catalog = await b.availability({ data: { slug: 'fluxo-completo-equipe' } });
+  assert.equal(catalog.professionals.length, 2); assert.doesNotMatch(JSON.stringify(catalog), /email|ownerUid|launch_staff/);
+  const book = (professionalId, key, extra = {}) => b.create({ rawRequest: { ip: '192.0.2.100' }, data: { slug: 'fluxo-completo-equipe', date: '2026-06-02', time: '10:00', serviceId: 'service1', professionalId, name: 'Cliente Fictício', phone: '11999999990', consent: true, requestKey: key.repeat(32), ...extra } });
+  const [a, c] = await Promise.all([book(first.id, 'a'), book(second.id, 'c')]);
+  await assert.rejects(book(first.id, 'b'), e => e.code === 'already-exists');
+  await assert.rejects(book(first.id, 'd', { date: '2026-06-03' }), e => e.code === 'already-exists');
+  const agenda = await manage(staff, 'list', { date: '2026-06-02' });
+  assert.equal(agenda.bookings.length, 1); assert.equal(agenda.bookings[0].id, a.bookingId);
+  await assert.rejects(manage(staff, 'cancel', { bookingId: c.bookingId }), e => e.code === 'not-found');
+  await assert.rejects(manage(staff, 'saveSettings', { settings }), e => e.code === 'permission-denied');
+  await manage(staff, 'cancel', { bookingId: a.bookingId });
+  const slots = await b.availability({ data: { slug: 'fluxo-completo-equipe', date: '2026-06-02', serviceId: 'service1', professionalId: first.id } });
+  assert.ok(slots.slots.includes('10:00'));
+  await manage(owner, 'revokeMember', { professionalId: first.id });
+  await assert.rejects(manage(staff, 'list', { date: '2026-06-02' }), e => e.code === 'not-found');
+  assert.equal((await manage(staff, 'myTeams')).teams.length, 0);
+  assert.equal((await manage(owner, 'list', { date: '2026-06-02' })).bookings.length, 2);
+});
+
 test("Firestore real: duas chamadas concorrentes criam um único checkout; webhook publica e estorno retira", async () => {
   const w = setup();
   const uid = "emulator_concurrency";

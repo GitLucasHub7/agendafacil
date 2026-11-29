@@ -46,3 +46,9 @@ As datas acima descrevem quando o trabalho foi preparado. Não representam datas
 - Paleta ampliada de 4 para 12 fundos: Areia, Rosé, Lavanda, Céu, Sálvia, Terracota, Vinho e Oceano complementam os existentes.
 - Grade responsiva e foco de teclado visível. Contraste de texto continua automático conforme o fundo escolhido.
 - 28 testes de renderização e interface passaram.
+
+## Validação integrada de lançamento — 2026-11-29
+
+- Testado no Firestore Emulator o fluxo de aprovação simulada, publicação, reserva por profissional, restrições do funcionário e revogação, incluindo bloqueios de sobreposição e feriado.
+- 22 testes de regras e integração passaram. Nenhuma cobrança real foi executada; o provedor de pagamento é simulado nessa suíte.
+- Permanecem pendentes a confirmação do ciclo financeiro real e a conferência com uma segunda conta verificada no ambiente publicado.
