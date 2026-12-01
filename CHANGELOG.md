@@ -58,3 +58,10 @@ As datas acima descrevem quando o trabalho foi preparado. Não representam datas
 - Idioma de autenticação fixado em pt-BR antes de enviar confirmação de e-mail ou recuperação de senha, independentemente do idioma do navegador.
 - No projeto publicado, o idioma padrão das notificações também foi atualizado e os assuntos traduzidos pelo Firebase foram conferidos. A personalização adicional de texto/remetente foi recusada pela API; não foi aplicada.
 - 22 testes de interface passaram. E-mails já recebidos não são alterados.
+
+## Conferência de acesso da equipe — 2026-11-30
+
+- Validado no ambiente publicado o vínculo autorizado de uma segunda conta com e-mail confirmado e a abertura da agenda individual pela seção Minhas equipes.
+- Após carregar as permissões, os controles de serviços e equipe ficaram ocultos; o editor não carregou os dados do site de outro proprietário.
+- Conferência realizada em site não publicado, com agenda pausada e sem reservas na data consultada. Consulta de reservas existentes, cancelamento e revogação continuam validados pela suíte local, sem nova execução desses cenários no ambiente publicado.
+- Nenhum pagamento real foi realizado. O ciclo financeiro real permanece pendente.
