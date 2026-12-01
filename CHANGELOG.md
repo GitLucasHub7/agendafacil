@@ -52,3 +52,9 @@ As datas acima descrevem quando o trabalho foi preparado. Não representam datas
 - Testado no Firestore Emulator o fluxo de aprovação simulada, publicação, reserva por profissional, restrições do funcionário e revogação, incluindo bloqueios de sobreposição e feriado.
 - 22 testes de regras e integração passaram. Nenhuma cobrança real foi executada; o provedor de pagamento é simulado nessa suíte.
 - Permanecem pendentes a confirmação do ciclo financeiro real e a conferência com uma segunda conta verificada no ambiente publicado.
+
+## E-mails em português — 2026-11-30
+
+- Idioma de autenticação fixado em pt-BR antes de enviar confirmação de e-mail ou recuperação de senha, independentemente do idioma do navegador.
+- No projeto publicado, o idioma padrão das notificações também foi atualizado e os assuntos traduzidos pelo Firebase foram conferidos. A personalização adicional de texto/remetente foi recusada pela API; não foi aplicada.
+- 22 testes de interface passaram. E-mails já recebidos não são alterados.

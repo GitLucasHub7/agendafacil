@@ -67,6 +67,8 @@
     const fb = global.firebase;
     fb.initializeApp(config);
     AF.auth = fb.auth();
+    // Idioma do serviço, independente do idioma do navegador.
+    AF.auth.languageCode = "pt-BR";
     AF.db = fb.firestore();
     AF.functions = fb.functions();
     AF.FieldValue = fb.firestore.FieldValue;
