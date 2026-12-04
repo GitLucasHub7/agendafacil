@@ -1,0 +1,5 @@
+{
+  "score": 5,
+  "summary": "Avaliação somente das regras locais: autoria, tipos, limites, criação/atualização e estado de publicação protegidos no escopo revisado. Coleções de equipe e reservas negadas ao navegador, com acesso pelas Functions. Nota não se aplica à aplicação inteira, ao IAM ou à comprovação das regras implantadas.",
+  "findings": []
+}

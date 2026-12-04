@@ -83,7 +83,7 @@ test("as listas do navegador, do servidor e das REGRAS do Firestore são a mesma
 });
 
 test("REGRAS de rascunho: texto das regras garante dono, estado intocável, publicado imutável e sem escrita aberta", () => {
-  const rules = read("firestore.rules");
+  const rules = read("firestore.rules").replace(/\r\n/g, "\n");
   const sites = rules.match(/match \/sites\/\{siteId\} \{[\s\S]*?\n    \}\n/)[0];
   assert.doesNotMatch(rules, /allow\s+(write|create|update|delete)[^;]*:\s*if\s+true/);
   assert.match(sites, /allow get, list: if request\.auth != null && resource\.data\.ownerUid == request\.auth\.uid/);
