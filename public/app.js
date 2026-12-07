@@ -55,7 +55,7 @@ function renderPreview() {
   const site = $("#site-preview");
   renderSiteInto(site, config);
   document.title = `${config.name || "Meu negócio"} — Criador de sites | AgendaFácil`;
-  const slug = slugify(config.name);
+  const slug = config.published && currentSlug ? currentSlug : slugify(config.name);
   setText("#published-address", slug);
 }
 
@@ -67,6 +67,8 @@ function updateBuilderControls() {
   $$("[data-schedule]").forEach(button => button.classList.toggle("selected", button.dataset.schedule === config.schedule));
   $$("[data-work]").forEach(button => button.classList.toggle("selected", button.dataset.work === config.work));
   $("#business-name").value = config.name;
+  $("#publish-business-name").value = config.name;
+  $("#publish-name-editor").hidden = config.published;
   $("#name-field-icon").textContent = getSegment().icon;
   $("#primary-color").value = config.primary;
   $("#work-start").value = config.start;
@@ -98,6 +100,10 @@ function showStep(step) {
 }
 
 function updateConfig(partial) {
+  if (Object.prototype.hasOwnProperty.call(partial, "name")) {
+    setText("#publish-address-status", "");
+    $("#publish-business-name").removeAttribute("aria-invalid");
+  }
   config = { ...config, ...partial };
   scheduleSave();
   updateBuilderControls();
@@ -251,8 +257,8 @@ async function openCheckout() {
     return;
   }
   if (!hasValidName()) {
-    showStep(1);
-    showToast("Dê um nome ao seu negócio (mínimo de 3 caracteres) antes de publicar.");
+    showStep(4);
+    showAddressError("Digite um nome com pelo menos 3 caracteres para continuar.");
     return;
   }
   const publishButton = $("#publish-button");
@@ -261,7 +267,7 @@ async function openCheckout() {
     clearTimeout(saveTimer);
     const saved = await saveDraft();
     if (!saved.slugAvailable) {
-      showToast("Esse nome já está em uso por outro site publicado. Tente um nome diferente.");
+      showAddressError("Este endereço já está em uso ou reservado. Ajuste o nome acima — por exemplo, acrescente seu bairro — e tente publicar novamente.");
       return;
     }
     $("#payer-email").value = currentUser.email || "";
@@ -273,6 +279,13 @@ async function openCheckout() {
   } finally {
     publishButton.disabled = false;
   }
+}
+
+function showAddressError(message) {
+  setText("#publish-address-status", message);
+  const input = $("#publish-business-name");
+  input.setAttribute("aria-invalid", "true");
+  input.focus();
 }
 
 async function startSubscription() {
@@ -315,6 +328,7 @@ function setLogo(type) {
 function bindEvents() {
   $$(".segment-card").forEach(button => button.addEventListener("click", () => updateConfig({ segment: button.dataset.segment })));
   $("#business-name").addEventListener("input", event => updateConfig({ name: event.target.value }));
+  $("#publish-business-name").addEventListener("input", event => updateConfig({ name: event.target.value }));
   $$(".logo-choice").forEach(button => button.addEventListener("click", () => setLogo(button.dataset.logo)));
   $("#logo-upload").addEventListener("change", event => {
     const [file] = event.target.files;
@@ -342,7 +356,7 @@ function bindEvents() {
   }));
 
   $("#copy-link").addEventListener("click", async () => {
-    const link = siteAddress(currentSlug || slugify(config.name));
+    const link = siteAddress(config.published && currentSlug ? currentSlug : slugify(config.name));
     try { await navigator.clipboard.writeText(link); } catch { /* O botão mantém o retorno visual em prévias locais. */ }
     showToast(config.published ? "Endereço copiado. Você já pode compartilhar!" : "Endereço copiado. Ele fica ativo assim que você publicar.");
   });

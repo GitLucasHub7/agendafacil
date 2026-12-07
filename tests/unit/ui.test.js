@@ -8,6 +8,46 @@ const verifiedUser = { uid: "u1", email: "ana@ex.com", emailVerified: true };
 const unverifiedUser = { uid: "u1", email: "ana@ex.com", emailVerified: false };
 const site = { segment: "barbershop", name: "Maicon do Corte", primary: "#c89b3c", background: "#161514", logo: "initial", logoImage: "", schedule: "semanal", work: "solo", start: "09:00", end: "20:00", interval: "30" };
 
+test('endereço ocupado pode ser corrigido na publicação sem perder o rascunho', async t => {
+  const page = await loadPage('editor.html', {scripts: EDITOR, config: VALID, state: editorState(verifiedUser, {callables: {
+    saveSite: async d => ({siteId: d.siteId || 'SITE123456789', slug: d.site.name === 'Novo Centro' ? 'novo-centro' : 'ocupado', slugAvailable: d.site.name === 'Novo Centro'})
+  }})});
+  t.after(() => page.w.close()); await page.tick(); typeName(page, 'Ocupado');
+  for (let i = 0; i < 3; i++) page.doc.querySelector('#next-button').click();
+  page.doc.querySelector('#publish-button').click(); await page.tick(50);
+  const input = page.doc.querySelector('#publish-business-name');
+  assert.equal(page.doc.activeElement, input);
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  assert.equal(page.doc.querySelector('#checkout-modal').open, false);
+  assert.match(page.doc.querySelector('#publish-address-status').textContent, /já está em uso/);
+  input.value = 'Novo Centro'; input.dispatchEvent(new page.w.Event('input', {bubbles: true}));
+  assert.equal(page.doc.querySelector('#business-name').value, 'Novo Centro');
+  assert.equal(page.doc.querySelector('#published-address').textContent, 'novo-centro');
+  assert.equal(input.hasAttribute('aria-invalid'), false);
+  assert.equal(page.doc.querySelector('[data-step="4"]').hidden, false);
+  page.doc.querySelector('#publish-button').click(); await page.tick(50);
+  assert.equal(page.doc.querySelector('#checkout-modal').open, true);
+  const saves = page.calls.callable.filter(([name]) => name === 'saveSite');
+  assert.equal(saves.at(-1)[1].siteId, 'SITE123456789');
+  assert.equal(saves.at(-1)[1].site.name, 'Novo Centro');
+  assert.equal(saves.at(-1)[1].site.primary, saves[0][1].site.primary);
+  assert.equal(saves.at(-1)[1].site.schedule, saves[0][1].site.schedule);
+  assert.equal(page.calls.callable.some(([name]) => name === 'createSubscription'), false);
+});
+
+test('nome curto mantém a pessoa na última etapa e não abre pagamento', async t => {
+  const page = await loadPage('editor.html', {scripts: EDITOR, config: VALID, state: editorState(verifiedUser)});
+  t.after(() => page.w.close()); await page.tick();
+  for (let i = 0; i < 3; i++) page.doc.querySelector('#next-button').click();
+  const input = page.doc.querySelector('#publish-business-name'); input.value = 'AB';
+  input.dispatchEvent(new page.w.Event('input', {bubbles: true}));
+  page.doc.querySelector('#publish-button').click(); await page.tick();
+  assert.equal(page.doc.querySelector('[data-step="4"]').hidden, false);
+  assert.equal(page.doc.activeElement, input);
+  assert.match(page.doc.querySelector('#publish-address-status').textContent, /3 caracteres/);
+  assert.equal(page.calls.callable.length, 0);
+});
+
 test("modo ausente bloqueia Firebase/pagamento e mantém a ajuda acessível", async (t) => {
   const page = await loadPage("editor.html", { scripts: EDITOR, appMode: null, config: VALID });
   t.after(() => page.w.close());
@@ -266,7 +306,7 @@ test("site novo começa sem nome; publicar sem nome não chama o servidor e pede
   await page.tick(50);
   assert.equal(page.calls.callable.length, 0);
   assert.equal(page.doc.querySelector("#checkout-modal").hasAttribute("open"), false);
-  assert.match(page.doc.querySelector("#toast").textContent, /Dê um nome/);
+  assert.match(page.doc.querySelector("#publish-address-status").textContent, /3 caracteres/);
 });
 
 test("autosave: digitar o nome salva uma vez pelo servidor (debounce) e cria um único site", async () => {
