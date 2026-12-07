@@ -19,9 +19,9 @@
 .published-site .preview-service-row small { font-size: 16px; white-space: nowrap; }
 /* The real booking form replaces the miniature mockup. */
 .published-site .preview-booking { display: none; }
-.published-site .booking-box { width: min(88%,850px); max-width: 850px; margin: 48px auto; padding: 36px; box-shadow: 0 14px 48px #0000000a; scroll-margin-top: 24px; }
+.published-site .booking-box { width: min(88%,850px); max-width: 850px; margin: 48px auto; padding: 36px; box-sizing: border-box; background: transparent; color: var(--site-text); border: 1px solid color-mix(in srgb,var(--site-text) 14%,transparent); box-shadow: none; scroll-margin-top: 24px; }
 .published-site .booking-box h2 { font-family: var(--display-font); font-size: 34px; }
-.published-site .booking-box input:not([type=checkbox]), .published-site .booking-box select { min-height: 48px; background: #fff; color: #25221d; }
+.published-site .booking-box input:not([type=checkbox]), .published-site .booking-box select { display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 48px; font-size: 16px; background: var(--site-bg); color: var(--site-text); border-color: color-mix(in srgb,var(--site-text) 30%,transparent); }
 .published-site #booking-submit { width: 100%; min-height: 50px; margin-top: 20px; }
 .published-site .preview-footer { grid-template-columns: 36px 1fr; max-width: 1120px; margin: auto; padding: 26px 0 36px; gap: 8px 12px; font-size: 12px; }
 .published-site .preview-footer>span { width: 36px; height: 36px; font-size: 20px; }
@@ -45,3 +45,14 @@
   .published-site .preview-footer { margin: 0 6%; }
 }
 @media(min-width: 701px) and (max-width: 1250px) { .published-site .preview-footer { margin: 0 6%; } }
+
+/* Native date controls must be allowed to shrink on narrow mobile screens. */
+.published-site .booking-box form, .published-site .booking-box fieldset { min-width: 0; max-width: 100%; margin-inline: 0; }
+.published-site .booking-box input[type=date] { appearance: none; -webkit-appearance: none; }
+.published-site .booking-box input[type=date]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+.published-site .booking-box input[type=date]::-webkit-datetime-edit { min-width: 0; padding: 0; }
+.published-site .booking-box .muted { color: color-mix(in srgb,var(--site-text) 78%,var(--site-bg)); }
+.published-site .booking-box a { color: inherit; text-underline-offset: 3px; }
+.published-site .booking-box input[type=checkbox] { flex: 0 0 auto; accent-color: var(--primary); }
+.published-site .booking-box button { background: var(--site-text); color: var(--site-bg); }
+.published-site .booking-box :focus-visible { outline-color: var(--primary); }
