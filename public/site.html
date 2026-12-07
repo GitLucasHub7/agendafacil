@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/booking.css" />
+    <link rel="stylesheet" href="/published-site.css" />
     <style>
       /* Ajustes só pra essa página: o site real ocupa a tela inteira,
          não o mockup pequeno de telefone usado dentro do construtor. */
@@ -20,11 +21,10 @@
       #site-loading { color: #6e56cf; }
       #site-not-found { color: #79746b; }
       #site-not-found h1 { margin: 0 0 10px; color: #25221d; font-family: "Playfair Display", Georgia, serif; }
-      #site-preview.site-preview { max-width: 480px; margin: 0 auto; min-height: 100vh; }
       [hidden] { display: none !important; }
     </style>
   </head>
-  <body>
+  <body class="published-site">
     <div id="site-loading">Carregando site…</div>
 
     <div id="site-not-found" hidden>
@@ -35,12 +35,11 @@
     </div>
 
     <article class="site-preview" id="site-preview" hidden>
-      <div class="preview-site-nav"><div class="preview-logo" id="preview-logo"><span id="preview-logo-content">M</span></div><strong id="preview-name-nav"></strong><small>☰</small></div>
+      <div class="preview-site-nav"><div class="preview-logo" id="preview-logo"><span id="preview-logo-content">M</span></div><strong id="preview-name-nav"></strong><a class="site-nav-book" href="#booking-box">Agendar horário <span aria-hidden="true">↗</span></a></div>
       <div class="preview-hero"><p id="preview-segment-label"></p><h3 id="preview-title"></h3><span id="preview-subtitle"></span><button id="hero-cta">Agendar agora <b>→</b></button></div>
       <div class="preview-services"><p>SERVIÇOS</p><div id="preview-service-list"></div></div>
       <div class="preview-booking"><p>AGENDE SEU HORÁRIO</p><strong id="preview-booking-title">Escolha um dia</strong><div class="preview-dates" id="preview-dates"></div><button id="preview-booking-button">Ver horários disponíveis</button></div>
-      <div class="preview-footer"><span id="preview-footer-logo"></span><b id="preview-footer-name"></b><small>Feito com AgendaFácil</small></div>
-    </article>
+
 
     <section id="booking-box" class="booking-box" hidden aria-labelledby="booking-heading">
       <h2 id="booking-heading">Reserve seu horário</h2>
@@ -61,6 +60,8 @@
       <p id="business-contact" hidden>Para dúvidas, remarcação ou cancelamento: <a id="business-contact-link">Ligar para o estabelecimento</a></p>
       <p class="muted"><a href="/suporte.html">Suporte da plataforma</a> · <a href="/privacidade.html">Privacidade e seus dados</a></p>
     </section>
+      <div class="preview-footer"><span id="preview-footer-logo"></span><b id="preview-footer-name"></b><small>Feito com AgendaFácil</small></div>
+    </article>
 
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>

@@ -1,0 +1,47 @@
+/* Full-size customer pages; the builder keeps its compact preview. */
+.published-site { margin: 0; background: #f6f4f0; }
+.published-site #site-preview { width: 100%; max-width: none; min-height: 100vh; margin: 0; overflow: clip; }
+.published-site .preview-site-nav { grid-template-columns: 44px minmax(0,1fr) auto; gap: 14px; padding: 22px max(6%,calc((100% - 1120px)/2)); border-bottom: 1px solid color-mix(in srgb,var(--site-text) 12%,transparent); }
+.published-site .preview-logo { width: 44px; height: 44px; border-radius: 12px; font-size: 24px; }
+.published-site .preview-site-nav strong { font-size: 23px; white-space: normal; overflow-wrap: anywhere; }
+.published-site .site-nav-book { color: inherit; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 0 12px 16px; }
+.published-site .preview-hero { padding: 80px max(6%,calc((100% - 1120px)/2)) 86px; }
+.published-site .preview-hero::after { width: 340px; height: 340px; right: 6%; bottom: -120px; pointer-events: none; }
+.published-site .preview-hero p, .published-site .preview-services>p { font-size: 12px; letter-spacing: 2px; margin-bottom: 22px; }
+.published-site .preview-hero h3 { font-size: clamp(42px,5.5vw,76px); line-height: 1.08; letter-spacing: -2px; max-width: 850px; margin-bottom: 22px; }
+.published-site .preview-hero>span { max-width: 580px; font-size: 18px; line-height: 1.65; }
+.published-site .preview-hero button { font-size: 16px; padding: 17px 26px; margin-top: 30px; border-radius: 8px; min-height: 48px; cursor: pointer; }
+.published-site .preview-services { position: relative; padding: 42px max(6%,calc((100% - 1120px)/2)); }
+.published-site #preview-service-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.published-site .preview-service-row { grid-template-columns: 38px minmax(0,1fr) auto; padding: 22px; gap: 12px; border: 1px solid color-mix(in srgb,var(--site-text) 14%,transparent); border-radius: 12px; }
+.published-site .preview-service-row>span { width: 38px; height: 38px; border-radius: 10px; font-size: 20px; }
+.published-site .preview-service-row b { font-size: 16px; overflow-wrap: anywhere; }
+.published-site .preview-service-row small { font-size: 16px; white-space: nowrap; }
+/* The real booking form replaces the miniature mockup. */
+.published-site .preview-booking { display: none; }
+.published-site .booking-box { width: min(88%,850px); max-width: 850px; margin: 48px auto; padding: 36px; box-shadow: 0 14px 48px #0000000a; scroll-margin-top: 24px; }
+.published-site .booking-box h2 { font-family: var(--display-font); font-size: 34px; }
+.published-site .booking-box input:not([type=checkbox]), .published-site .booking-box select { min-height: 48px; background: #fff; color: #25221d; }
+.published-site #booking-submit { width: 100%; min-height: 50px; margin-top: 20px; }
+.published-site .preview-footer { grid-template-columns: 36px 1fr; max-width: 1120px; margin: auto; padding: 26px 0 36px; gap: 8px 12px; font-size: 12px; }
+.published-site .preview-footer>span { width: 36px; height: 36px; font-size: 20px; }
+.published-site .preview-footer b { font-size: 18px; }
+.published-site a:focus-visible, .published-site button:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+@media(max-width: 700px) {
+  .published-site .preview-site-nav { padding: 18px 6%; grid-template-columns: 36px minmax(0,1fr) auto; gap: 10px; }
+  .published-site .preview-logo { width: 36px; height: 36px; font-size: 20px; }
+  .published-site .preview-site-nav strong { font-size: 18px; }
+  .published-site .site-nav-book { font-size: 12px; padding-left: 0; }
+  .published-site .preview-hero { padding: 52px 6% 58px; }
+  .published-site .preview-hero::after { width: 180px; height: 180px; right: -75px; bottom: -70px; }
+  .published-site .preview-hero h3 { font-size: clamp(36px,9vw,52px); letter-spacing: -1px; }
+  .published-site .preview-hero>span { font-size: 16px; }
+  .published-site .preview-services { padding: 30px 6%; }
+  .published-site #preview-service-list { grid-template-columns: 1fr; }
+  .published-site .preview-service-row { padding: 16px; }
+  .published-site .preview-service-row small { font-size: 14px; }
+  .published-site .booking-box { padding: 24px; margin: 30px auto; }
+  .published-site .booking-box h2 { font-size: 28px; }
+  .published-site .preview-footer { margin: 0 6%; }
+}
+@media(min-width: 701px) and (max-width: 1250px) { .published-site .preview-footer { margin: 0 6%; } }
