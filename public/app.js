@@ -68,7 +68,10 @@ function updateBuilderControls() {
   $$("[data-work]").forEach(button => button.classList.toggle("selected", button.dataset.work === config.work));
   $("#business-name").value = config.name;
   $("#publish-business-name").value = config.name;
-  $("#publish-name-editor").hidden = config.published;
+  $("#publish-name-editor").hidden = false;
+  setText("#publish-name-help", config.published
+    ? "Altere o nome exibido no site e clique em Publicar alterações. O endereço do site continua o mesmo."
+    : "O endereço é criado a partir deste nome. Você pode ajustá-lo aqui, sem voltar às etapas anteriores.");
   $("#name-field-icon").textContent = getSegment().icon;
   $("#primary-color").value = config.primary;
   $("#work-start").value = config.start;

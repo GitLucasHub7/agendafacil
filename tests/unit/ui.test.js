@@ -337,7 +337,15 @@ test("editor abre site NO AR (sem redirecionar), mostra o estado e só oferece p
   assert.match(page.doc.querySelector("#published-banner").textContent, /no ar e atualizado/);
   assert.equal(page.doc.querySelector("#publish-button").disabled, true);
 
-  typeName(page, "Barbearia Renovada");
+  for (let i = 0; i < 3; i++) page.doc.querySelector('#next-button').click();
+  assert.equal(page.doc.querySelector('#publish-name-editor').hidden, false);
+  assert.match(page.doc.querySelector('#publish-name-help').textContent, /endereço do site continua o mesmo/);
+  const finalName = page.doc.querySelector('#publish-business-name');
+  assert.equal(finalName.value, 'Barbearia no Ar');
+  finalName.value = 'Barbearia Renovada';
+  finalName.dispatchEvent(new page.w.Event('input', { bubbles: true }));
+  assert.equal(page.doc.querySelector('#business-name').value, 'Barbearia Renovada');
+  assert.equal(page.doc.querySelector('#published-address').textContent, 'barbearia-no-ar');
   assert.equal(page.doc.querySelector("#publish-button").disabled, false, "habilita imediatamente ao editar");
   assert.match(page.doc.querySelector("#publish-button").textContent, /Publicar alterações/);
   assert.match(page.doc.querySelector("#published-banner").textContent, /só aparecem para os visitantes/);
@@ -347,6 +355,7 @@ test("editor abre site NO AR (sem redirecionar), mostra o estado e só oferece p
   const order = page.calls.callable.map((c) => c[0]);
   assert.deepEqual(order.slice(0, 2), ["saveSite", "publishChanges"], "salva e só então publica");
   assert.equal(page.calls.callable[0][1].siteId, "LIVE000000001");
+  assert.equal(page.calls.callable[0][1].site.name, "Barbearia Renovada");
   assert.equal(JSON.stringify(page.calls.callable[1][1]), JSON.stringify({ siteId: "LIVE000000001" }));
   assert.match(page.doc.querySelector("#toast").textContent, /Alterações publicadas/);
   assert.equal(page.doc.querySelector("#publish-button").disabled, true);
