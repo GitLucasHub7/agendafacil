@@ -73,3 +73,10 @@ Depois: (a) remover ownerUid da resposta ao funcionário + teste; (b) ler docs/ 
 - Print do painel Agenda e serviços e modelo do iPhone/iOS (a imagem do briefing não chegou). Se o ZIP mais novo existir, enviar; o de 08/11 está desatualizado.
 - Valor atual de ENFORCE_APP_CHECK e se há política TTL em `bookingLimits` (ele consulta no console; não colar tokens).
 - Autorização específica para qualquer teste com pagamento, reserva ou deploy reais.
+
+## Atualização — intervalos de horários (08/12/2026)
+- Publicada escolha de 15, 30 ou 60 minutos em Agenda e serviços; salvamento exclusivo do dono.
+- Campo bookingSettings.slotInterval controla os inícios oferecidos e é validado ao criar reserva no servidor. Sem campo, mantém comportamento anterior de 15 minutos; cliente antigo não apaga preferência já salva.
+- Bloqueios continuam em células de 15 minutos para respeitar duração e reservas existentes, inclusive fora da nova grade. Não modifica reservas existentes.
+- 27 testes direcionados passaram. Deploy de Hosting, manageBookings, getBookingAvailability e createBooking confirmado. Campo conferido por HTTPS.
+- Não alterada a preferência de nenhum cliente; o dono escolhe e salva. Editor identifica seu intervalo antigo como intervalo da prévia e orienta configurar reservas no painel.
