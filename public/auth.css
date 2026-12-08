@@ -48,3 +48,5 @@
 .site-url{font-size:13px;overflow-wrap:anywhere;color:var(--purple)}
 @media (max-width:560px){.panel-header{flex-direction:column;align-items:flex-start}.panel-main{padding:20px 12px}.site-actions .btn{flex:1 1 100%}}
 .env-info{font-size:11px;color:var(--muted);margin-right:10px}
+
+.site-next-step{padding:18px;border:1px solid #ded7f2;border-radius:12px;background:#f7f4ff;color:#30284b}.site-next-step p{font-size:14px;line-height:1.6;margin:10px 0 14px}.site-next-step .btn{white-space:normal;max-width:100%;box-sizing:border-box}

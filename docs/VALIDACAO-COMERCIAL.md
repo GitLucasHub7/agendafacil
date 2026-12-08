@@ -1,26 +1,34 @@
-# Validação comercial — 05/12/2026
+# Validação comercial — atualização de 07/12/2026
 
 ## Resultado desta etapa
+
+- Em 07/12: 255 testes unitários passaram, incluindo reservas, equipe, interface e fluxos financeiros simulados. Verificação de arquivos públicos aprovada. Isso não equivale à execução de reservas ou estornos em produção.
 
 - Publicadas no Hosting as melhorias de cadastro, resumo de contratação, privacidade e orientação de reembolso preparadas em ADEQUACAO-LEGAL.md. Isso não conclui as demais pendências desse documento.
 - 95 testes direcionados passaram: pagamento por período, ambientes, contrato do SDK, assinaturas, recuperação de criação, durabilidade de notificações e interface. A parte financeira desses testes usa respostas simuladas.
 - Auditoria das dependências do repositório público e de Functions: nenhum alerta conhecido na consulta desta data. Não equivale a garantia de ausência de vulnerabilidades.
 - Nenhum pagamento, reembolso ou alteração de credenciais executado nesta etapa. Não foram ativados serviços adicionais pagos.
 
-## Pagamento: ainda não homologado de ponta a ponta
+## Pix real: relato do titular e publicação observada
 
-O provedor encerrou o atendimento em 04/12. A última orientação técnica atribui o bloqueio do Pix a conta ou dados do próprio recebedor e pede nova preferência com outro comprador. Encerramento do chamado não comprova geração de QR Code, compensação ou publicação automática.
+Em 07/12, o titular informou que concluiu um Pix real de R$ 21,90 e recebeu R$ 21,68. O site correspondente foi observado publicado. Não foram lidos extratos, credenciais ou documentos financeiros para esta conferência; o valor recebido e a conclusão do pagamento são relato do titular. A diferença não foi conciliada com o detalhamento da tarifa do provedor.
 
-O titular ainda não dispõe de um comprador independente. Trocar apenas e-mail, navegador ou banco do cartão do titular não satisfaz essa validação. Não criar dados fictícios para testar produção.
+O titular precisou abrir a agenda no painel. Isso é uma configuração separada da publicação: evita receber reservas antes da revisão dos serviços, horários e contato. Foram acrescentadas orientações na escolha de pagamento, no painel de sites publicados, na configuração da agenda e no suporte.
 
-### Próximo teste, quando houver comprador independente
+### O que ainda precisa de evidência real
 
-1. A pessoa cria sua própria conta AgendaFácil, confirma o e-mail e prepara um site de teste com dados mínimos. Ela própria preenche seus dados no Mercado Pago; não compartilha senha, documento ou cartão com o suporte.
-2. Pelo próprio AgendaFácil, abre a escolha de pagamento desse site e gera um checkout atual. Não reutilizar link antigo ou de outro cliente.
-3. Seleciona Pix e verifica se o QR Code pode ser gerado. Esta etapa não comprova pagamento e não exige pagar.
-4. Se o bloqueio persistir, registrar horário, navegador, dispositivo e identificador da preferência. Captura deve ocultar dados pessoais. Retomar o atendimento do provedor com essas evidências; não alterar o status da assinatura manualmente.
-5. Uma compra real somente por decisão explícita do comprador. Conferir aprovação no provedor, processamento da notificação, crédito de um único período e publicação do site correto. Não confiar só na página de retorno.
-6. Validar reserva, acesso do funcionário, cancelamento e fluxo de reembolso autorizado. Pix, boleto e cartão têm resultados separados: sucesso em um meio não certifica os demais.
+- Cartão e boleto: não certificados pelo sucesso do Pix.
+- Uma reserva completa e a visualização pelo profissional correto no ambiente publicado. Testes automatizados não substituem essa conferência com duas contas reais.
+- Cancelamento e reembolso: testes simulados existentes não comprovam restituição financeira. Nenhuma cobrança, reserva ou restituição real foi executada pelo agente nesta etapa.
+- Conciliação do pagamento e de um único período de acesso no servidor: não afirmar que os registros financeiros foram auditados a partir do relato do titular.
+
+### Como encerrar a conferência operacional
+
+1. Dono revisa contato, serviços, preços, dias, horários e equipe; abre a agenda e salva.
+2. Com um horário combinado, visitante faz uma reserva identificada como teste e guarda a confirmação. Evitar dados sensíveis.
+3. Dono e funcionário autorizado verificam a mesma reserva; funcionário não pode acessar a gestão ou reservas de outro profissional.
+4. Dono cancela essa reserva de teste e confere que o horário fica disponível novamente. Não cancelar reservas reais de clientes.
+5. Comprador decide explicitamente se deseja testar outro meio ou solicitar reembolso. A execução financeira deve ser autorizada e conciliada, sem alterar status manualmente.
 
 ## Critérios para abrir vendas
 

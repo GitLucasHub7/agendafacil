@@ -124,6 +124,11 @@
       el("small", { text: `${R.getSegment(site).label} · endereço /s/${site.published ? site.publishedSlug || site.slug || "" : R.slugify(site.name)}` }),
       publicUrl ? el("a", { class: "site-url", href: publicUrl, target: "_blank", rel: "noopener", text: publicUrl }) : el("small", { text: "Ainda não publicado." }),
       el("small", { text: info.note }),
+      ...(publicUrl && !spark ? [el("section", { class: "site-next-step", "aria-label": "Preparar seu atendimento" }, [
+        el("strong", { text: "Seu site está no ar. Prepare sua agenda." }),
+        el("p", { text: "Antes de divulgar, confira serviços, preços, dias, horários e telefone de contato. Para abrir as reservas, ative Receber agendamentos online e salve. Se já fez isso, sua configuração continua valendo." }),
+        el("a", { class: "btn secondary", href: `agenda.html?site=${encodeURIComponent(id)}#configuracoes`, text: "Revisar e abrir agenda" }),
+      ])] : []),
       el("small", { text: `Atualizado: ${site.updatedAt && site.updatedAt.toDate ? site.updatedAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}` }),
       actions,
     ]);
