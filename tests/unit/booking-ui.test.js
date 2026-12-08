@@ -163,3 +163,11 @@ test('falha de rede permite repetir a mesma reserva sem trocar sua chave', async
   assert.equal(requests.length, 2);
   assert.equal(requests[0][1].requestKey, requests[1][1].requestKey);
 });
+
+test('dono carrega e salva intervalo de horários pelo painel', async t => {
+  const p = await loadPage('agenda.html', {url:'http://localhost/agenda.html?site=site1234567890',config,scripts:['firebase-config.js','auth-shared.js','agenda.js'],state:{user:{uid:'alice'},callables:{manageBookings:async b=>b.action==='list'?{role:'owner',siteName:'Negócio',start:'09:00',end:'18:00',settings:{enabled:false,slotInterval:30,days:[1],blockedDates:[],services:[{name:'Corte',duration:30,priceCents:4000}]},bookings:[]}:{saved:true}}}});
+  t.after(()=>p.w.close()); await p.tick(40);
+  const choice=p.doc.querySelector('#slot-interval'); assert.equal(choice.value,'30'); choice.value='60';
+  p.doc.querySelector('#settings-form').dispatchEvent(new p.w.Event('submit',{bubbles:true,cancelable:true})); await p.tick();
+  assert.equal(p.calls.callable.find(([,b])=>b.action==='saveSettings')[1].settings.slotInterval,60);
+});

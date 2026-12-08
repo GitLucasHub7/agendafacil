@@ -10,3 +10,5 @@
 .agenda-shell input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .date-toolbar button,.day-off-picker button{flex-shrink:0;white-space:nowrap}
 @media(max-width:420px){.date-toolbar{flex-wrap:wrap;align-items:stretch}.date-toolbar label{flex:1 1 100%}.date-toolbar input{max-width:none}.date-toolbar button{flex:1 1 100%;width:100%}}
+
+.slot-interval-setting{margin-bottom:24px}.agenda-shell #slot-interval{width:100%;max-width:300px;min-width:0;min-height:44px;padding:12px 14px;box-sizing:border-box;border:1px solid #dedfd7;border-radius:10px;background:#fafbf8;color:#30372f;font:16px "DM Sans",Arial,sans-serif}

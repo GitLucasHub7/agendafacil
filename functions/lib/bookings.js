@@ -22,6 +22,7 @@ function bookingDate(value, now) {
   return value;
 }
 function validateSettings(input) {
+  if (input?.slotInterval !== undefined && ![15, 30, 60].includes(input.slotInterval)) fail('invalid-argument', 'Escolha intervalos de 15 minutos, 30 minutos ou 1 hora.');
   if (input?.contactPhone !== undefined && (typeof input.contactPhone !== 'string' || !/^[+\d ()-]{0,24}$/.test(input.contactPhone))) fail('invalid-argument', 'Informe um telefone público válido.');
   let contactPhone = (input?.contactPhone || '').replace(/\D/g, '');
   if (contactPhone.length === 10 || contactPhone.length === 11) contactPhone = '55' + contactPhone;
@@ -39,7 +40,7 @@ function validateSettings(input) {
   const blockedDates = input.blockedDates || [];
   if (!Array.isArray(blockedDates) || blockedDates.length > 90) fail('invalid-argument', 'Máximo de 90 datas bloqueadas.');
   blockedDates.forEach(dateValue);
-  return { enabled: input.enabled, contactPhone, days, services, blockedDates: [...new Set(blockedDates)], timeZone: 'America/Sao_Paulo' };
+  return { ...(input.slotInterval !== undefined ? { slotInterval: input.slotInterval } : {}), enabled: input.enabled, contactPhone, days, services, blockedDates: [...new Set(blockedDates)], timeZone: 'America/Sao_Paulo' };
 }
 function slotsFor(site, settings, date, serviceId, occupied, now, professionalId = '') {
   if ((professionalId || settings.professionals?.length) && !(settings.professionals || []).some(p => p.id === professionalId && p.active)) fail('invalid-argument', 'Selecione um profissional disponível.');
@@ -47,7 +48,8 @@ function slotsFor(site, settings, date, serviceId, occupied, now, professionalId
   if (!service) fail('invalid-argument', 'Selecione um serviço disponível.');
   if (!settings.enabled || !settings.days.includes(new Date(date + 'T12:00:00Z').getUTCDay()) || settings.blockedDates.includes(date)) return [];
   const slots = [];
-  for (let start = Math.ceil(minutes(site.start) / 15) * 15; start + service.duration <= minutes(site.end); start += 15) {
+  const interval = [15, 30, 60].includes(settings.slotInterval) ? settings.slotInterval : 15;
+  for (let start = Math.ceil(minutes(site.start) / 15) * 15; start + service.duration <= minutes(site.end); start += interval) {
     const time = clock(start);
     if (Date.parse(`${date}T${time}:00-03:00`) < now + 60 * 60000) continue;
     let free = true;
@@ -141,7 +143,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
         const a = await teams.access(siteId, auth, tx);
         if (!a.owner) fail('permission-denied', 'Somente o dono pode configurar a agenda.');
         const previous = await tx.get(settingsRef(siteId));
-        tx.set(settingsRef(siteId), { ...config, professionals: previous.data()?.professionals || [], ownerUid: uid, updatedAtMs: now() });
+        tx.set(settingsRef(siteId), { ...config, slotInterval: config.slotInterval ?? previous.data()?.slotInterval ?? 15, professionals: previous.data()?.professionals || [], ownerUid: uid, updatedAtMs: now() });
       });
       return { saved: true };
     }
@@ -172,7 +174,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     const finalAccess = await teams.access(siteId, auth);
     const storedSettings = config.exists ? config.data() : { enabled: false, days: [1, 2, 3, 4, 5, 6], blockedDates: [], services: [{ id: 'service1', name: 'Atendimento', duration: 30, priceCents: 0 }] };
     const settings = {};
-    for (const key of ['enabled', 'contactPhone', 'days', 'blockedDates', 'services', 'professionals', 'timeZone']) {
+    for (const key of ['enabled', 'slotInterval', 'contactPhone', 'days', 'blockedDates', 'services', 'professionals', 'timeZone']) {
       if (storedSettings[key] !== undefined) settings[key] = storedSettings[key];
     }
     return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => a.time.localeCompare(b.time)) };

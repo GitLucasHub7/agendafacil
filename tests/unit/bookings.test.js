@@ -74,3 +74,24 @@ test('contato público é normalizado, exigido ao abrir e preservado com agenda 
   assert.equal(closed.enabled, false);
   assert.equal(closed.contactPhone, '5511900000000');
 });
+
+test('intervalo configurável filtra início, protege duração e mantém reservas anteriores', async () => {
+  const w = setup();
+  const original = await w.create(request({time: '09:15'}));
+  const settings = w.db._store.get('bookingSettings/' + siteId);
+  const save = slotInterval => w.manage({auth:{uid:'alice'},data:{siteId,action:'saveSettings',settings:{...settings,contactPhone:'11999999999',slotInterval}}});
+  const available = () => w.availability({data:{slug:'negocio',date:'2026-11-19',serviceId:'service1'}});
+  await save(60);
+  assert.deepEqual((await available()).slots, ['10:00','11:00']);
+  assert.equal(w.db._store.get('bookings/' + original.bookingId).status,'confirmed');
+  await assert.rejects(w.create(request({time:'10:15',requestKey:'b'.repeat(32)})),e=>e.code==='already-exists');
+  await save(30);
+  assert.deepEqual((await available()).slots, ['10:00','10:30','11:00']);
+  await save(15);
+  assert.ok((await available()).slots.includes('10:15'));
+  await assert.rejects(save(0),e=>e.code==='invalid-argument');
+  await assert.rejects(save('30'),e=>e.code==='invalid-argument');
+  await save(60);
+  await w.manage({auth:{uid:'alice'},data:{siteId,action:'saveSettings',settings:{...settings,contactPhone:'11999999999'}}});
+  assert.equal(w.db._store.get('bookingSettings/' + siteId).slotInterval,60,'cliente antigo não apaga intervalo salvo');
+});
