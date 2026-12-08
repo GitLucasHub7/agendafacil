@@ -11,8 +11,8 @@ Este bloco complementa e corrige o registro recebido do Claude abaixo. Não cont
 - Resposta HTTPS real inclui Strict-Transport-Security: max-age=31556926; includeSubDomains; preload. Ausência no firebase.json não significa ausência do header servido.
 - bookingLimits.expiresAt não tem ttlConfig na API consultada. Nenhuma política de exclusão foi criada. A ativação requer avaliação dos custos e do tipo de expiresAt; TTL não deve ser confundido com expiração lógica do limitador.
 - Evidência operacional anterior nesta conversa: Mercado Pago confirmou devolução integral de R$ 21,90; site de teste ficou indisponível sem intervenção manual. Reserva de teste de 10/12 às 12h foi cancelada pelo painel, com estado Cancelada e zero reservas ativas. A liberação pública do horário não foi observada porque o site já estava fora do ar.
-- ALTERAÇÕES DESTA PASSAGEM AINDA NÃO DEPLOYADAS. Revisar diff antes de publicar Hosting e functions:manageBookings. GitHub conterá o código preparado, não comprova deploy.
-- Próximos passos: publicar após revisão/autorização; conferir painel no iPhone; completar auditoria, retenção/TTL, cadastro legal, atendimento e teste real de outros meios de pagamento. Nome comercial no Mercado Pago permanece sem alteração.
+- Publicação autorizada pelo titular e concluída em 08/12/2026: Hosting e functions:manageBookings. CLI confirmou Successful update operation e Deploy complete; CSS mobile conferido por leitura HTTPS no site publicado. Safari/iPhone real continua pendente de conferência pelo titular.
+- Próximos passos: conferir painel no iPhone; completar auditoria, retenção/TTL, cadastro legal, atendimento e teste real de outros meios de pagamento. Nome comercial no Mercado Pago permanece sem alteração.
 - Na próxima troca, atualizar os oito itens, separar evidência de hipótese e pedir à próxima IA que repita o procedimento.
 
 ---
