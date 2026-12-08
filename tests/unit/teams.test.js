@@ -48,6 +48,9 @@ test('acesso individual limita leitura e cancelamento; revogação bloqueia imed
   const list = await w.manage('ana', 'list');
   assert.equal(list.role, 'staff'); assert.equal(list.bookings.length, 1); assert.equal(list.bookings[0].id, first.bookingId);
   assert.deepEqual(list.members, []);
+  assert.equal(Object.hasOwn(list.settings, 'ownerUid'), false);
+  assert.equal(list.settings.enabled, true);
+  assert.ok(Array.isArray(list.settings.services));
   assert.equal((await w.manage('ana', 'myTeams')).teams.length, 1);
   await assert.rejects(w.manage('ana', 'cancel', { bookingId: second.bookingId }), e => e.code === 'not-found');
   await assert.rejects(w.manage('ana', 'saveSettings', { settings: {} }), e => e.code === 'permission-denied');

@@ -170,7 +170,12 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     const members = access.owner ? (await db.collection('teamMembers').where('siteId', '==', siteId).get()).docs.map(s => ({ professionalId: s.data().professionalId, email: s.data().email })) : [];
     // Recheck after reads so a concurrent revocation is not silently ignored.
     const finalAccess = await teams.access(siteId, auth);
-    return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings: config.exists ? config.data() : { enabled: false, days: [1, 2, 3, 4, 5, 6], blockedDates: [], services: [{ id: 'service1', name: 'Atendimento', duration: 30, priceCents: 0 }] }, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => a.time.localeCompare(b.time)) };
+    const storedSettings = config.exists ? config.data() : { enabled: false, days: [1, 2, 3, 4, 5, 6], blockedDates: [], services: [{ id: 'service1', name: 'Atendimento', duration: 30, priceCents: 0 }] };
+    const settings = {};
+    for (const key of ['enabled', 'contactPhone', 'days', 'blockedDates', 'services', 'professionals', 'timeZone']) {
+      if (storedSettings[key] !== undefined) settings[key] = storedSettings[key];
+    }
+    return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => a.time.localeCompare(b.time)) };
   }
   return { availability, create, manage };
 }
