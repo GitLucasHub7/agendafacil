@@ -1,3 +1,14 @@
+## Conferência de lançamento — 09/12/2026
+
+- npm test concluído com sucesso: 257 unitários, 22 de regras Firestore e 2 de Auth/rascunhos locais (281 no total). Emuladores encerrados normalmente; nenhuma cobrança ou reserva real criada nesta etapa.
+- Equipe: testes cobrem restrição de listagem/cancelamento por profissional, bloqueio de configurações/gestão e revogação de acesso. Isso não substitui navegação com duas contas reais em produção.
+- Painel publicado autenticado carregou com dados. Medição DOM em Chromium nas larguras 320, 360, 390, 430 e 1280 px: sem sobreposição entre data e Atualizar e sem rolagem horizontal. Safari real não testado.
+- Metadados atuais de produção: ENFORCE_APP_CHECK=true nas 14 funções; bookingLimits.expiresAt sem TTL. Não alterados esses recursos.
+- Firestore: proteção de exclusão habilitada, recuperação pontual desabilitada, nenhuma agenda de backup ou backup listado em southamerica-east1. Sem restauração de dados testada e sem novo serviço pago ativado.
+- Revisão do código de contratação/suporte: registro versionado de aceite e protocolo automático de atendimento continuam pendentes; links mailto não implementam esses controles. Não constitui parecer jurídico.
+- Atualização sobre o histórico abaixo: reembolso integral do Pix foi confirmado na interface do Mercado Pago e site retirado do ar. Reserva real de teste de 10/12 às 12h cancelada e exibida como Cancelada. Não foi testada nova reserva no horário liberado porque o site estava fora do ar. Cartão e boleto continuam sem confirmação real.
+- Prioridades: backup/restauração com orçamento autorizado, registro de contratação e protocolo de suporte, conferência no Safari e acesso de funcionário real. Não anunciar todos os meios de pagamento como homologados.
+
 # Atualização da conferência local — ChatGPT
 
 Este bloco complementa e corrige o registro recebido do Claude abaixo. Não contém credenciais.
