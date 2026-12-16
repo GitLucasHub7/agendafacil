@@ -68,7 +68,7 @@ test("checkout informa processamento e evita clique duplicado", async t => {
 });
 async function paymentPage(handler) {
  const page=await loadPage('pagamento.html',{url:'http://localhost/pagamento.html?site=SITE123456789',scripts:['firebase-config.js','auth-shared.js','pagamento.js'],config:VALID,state:{user:verifiedUser,docs:{'sites/SITE123456789':{ownerUid:'u1',name:'Meu negócio'}},callables:{createSubscription:handler}}});
- await page.tick(40);return page;
+ await page.tick(40);page.doc.querySelector('#accept-terms').checked=true;return page;
 }
 
 function typeName(page, name = "Maicon do Corte") {
@@ -120,10 +120,10 @@ test("editor encaminha à escolha de pagamento sem iniciar cobrança",async()=>{
  await page.tick();typeName(page);page.doc.querySelector('#publish-button').click();await page.tick(50);page.doc.querySelector('#start-subscription').click();await page.tick(40);
  assert.deepEqual(page.navigations,['pagamento.html?site=SITE123456789']);assert.equal(page.calls.callable.some(([n])=>n==='createSubscription'),false);page.w.close();
 });
-test("escolha de pagamento envia apenas site e modalidade; rejeita URLs maliciosas",async()=>{
+test("escolha de pagamento envia site, modalidade e aceite explícito; rejeita URLs maliciosas",async()=>{
  for(const mode of ['manual','recurring']){
  const page=await paymentPage(async()=>({initPoint:'https://www.mercadopago.com.br/checkout/v1?pref=1'}));page.doc.querySelector('#pay-'+mode).click();await page.tick(40);
- assert.equal(JSON.stringify(page.calls.callable[0][1]),JSON.stringify({siteId:'SITE123456789',billingMode:mode}));assert.equal(page.navigations.length,1);page.w.close();
+ assert.equal(JSON.stringify(page.calls.callable[0][1]),JSON.stringify({siteId:'SITE123456789',billingMode:mode,acceptance:{accepted:true,version:require('../../functions/lib/contract').TERMS.version}}));assert.equal(page.navigations.length,1);page.w.close();
  }
  for(const url of ['javascript:alert(1)','https://mercadopago.com.evil.com/x','https://evilmercadopago.com/x','http://www.mercadopago.com.br/x']){
  const page=await paymentPage(async()=>({initPoint:url}));page.doc.querySelector('#pay-manual').click();await page.tick(40);assert.equal(page.navigations.length,0);page.w.close();
@@ -428,4 +428,16 @@ test("painel: excluir conta pede confirmação digitada, mostra erros do servido
   await click(); // agora permitido
   assert.equal(panel.calls.signOut, 1);
   assert.ok(panel.redirects.includes("login.html"));
+});
+test('checkout blocks unchecked consent before invoking payment',async()=>{
+ const page=await paymentPage(async()=>({processing:true}));
+ page.doc.querySelector('#accept-terms').checked=false;page.doc.querySelector('#pay-manual').click();await page.tick(40);
+ assert.equal(page.calls.callable.length,0);assert.match(page.doc.querySelector('#payment-message').textContent,/aceite/);page.w.close();
+});
+test('editor accepts minute precision and rejects closing before opening',async()=>{
+ const page=await loadPage('editor.html',{scripts:EDITOR,config:VALID,state:editorState(verifiedUser)});await page.tick();
+ const start=page.doc.querySelector('#work-start'),end=page.doc.querySelector('#work-end');
+ assert.equal(start.type,'time');assert.equal(start.step,'60');start.value='09:07';start.dispatchEvent(new page.w.Event('change',{bubbles:true}));
+ assert.equal(start.value,'09:07');end.value='09:06';end.dispatchEvent(new page.w.Event('change',{bubbles:true}));
+ assert.equal(end.value,'20:00');assert.match(page.doc.querySelector('#toast').textContent,/depois/);page.w.close();
 });

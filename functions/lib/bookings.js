@@ -49,11 +49,18 @@ function slotsFor(site, settings, date, serviceId, occupied, now, professionalId
   if (!settings.enabled || !settings.days.includes(new Date(date + 'T12:00:00Z').getUTCDay()) || settings.blockedDates.includes(date)) return [];
   const slots = [];
   const interval = [15, 30, 60].includes(settings.slotInterval) ? settings.slotInterval : 15;
-  for (let start = Math.ceil(minutes(site.start) / 15) * 15; start + service.duration <= minutes(site.end); start += interval) {
+  for (let start = minutes(site.start); start + service.duration <= minutes(site.end); start += interval) {
     const time = clock(start);
     if (Date.parse(`${date}T${time}:00-03:00`) < now + 60 * 60000) continue;
     let free = true;
-    for (let m = start; m < start + service.duration; m += 15) if (occupied[String(m)] || (professionalId && occupied[`${professionalId}:${m}`])) free = false;
+    // Stored cells cover 15 minutes, including existing bookings on the old grid.
+    for (const [key, value] of Object.entries(occupied)) {
+      if (!value) continue;
+      const parts = key.split(':');
+      if (parts.length > 1 && parts[0] !== professionalId) continue;
+      const cellStart = Number(parts[parts.length - 1]);
+      if (Number.isFinite(cellStart) && start < cellStart + 15 && start + service.duration > cellStart) free = false;
+    }
     if (free) slots.push(time);
   }
   return slots;
@@ -136,6 +143,12 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     const { site } = access;
     if (!['list', 'cancel'].includes(b.action) && !access.owner) fail('permission-denied', 'Somente o dono pode configurar a agenda.');
     if (['addProfessional', 'updateProfessional', 'grantMember', 'revokeMember'].includes(b.action)) return teams.manage(siteId, auth, b);
+    if (b.action === 'setupStatus') {
+      // Only the owner reaches this point. No customer data or reservation reads.
+      const cfg = (await settingsRef(siteId).get()).data() || {};
+      return { services: Boolean(cfg.services?.length), days: Boolean(cfg.days?.length),
+        contact: Boolean(cfg.contactPhone), enabled: cfg.enabled === true };
+    }
     if (b.action === 'saveSettings') {
       const config = validateSettings(b.settings);
       if (config.enabled && !config.contactPhone) fail('invalid-argument', 'Cadastre um telefone público para os clientes poderem remarcar ou cancelar.');

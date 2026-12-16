@@ -107,7 +107,12 @@ function updateConfig(partial) {
     setText("#publish-address-status", "");
     $("#publish-business-name").removeAttribute("aria-invalid");
   }
-  config = { ...config, ...partial };
+  const next = { ...config, ...partial };
+  if (('start' in partial || 'end' in partial) && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(next.end) || next.end <= next.start)) {
+    showToast('Escolha um horário final depois do inicial.');
+    updateBuilderControls(); return;
+  }
+  config = next;
   scheduleSave();
   updateBuilderControls();
   renderPreview();

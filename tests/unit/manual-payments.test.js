@@ -59,3 +59,13 @@ test('recupera preferência persistida no gateway após falha de persistência l
 test('troca de método verifica pagamento anterior antes de criar nova cobrança',async()=>{
  const a=setup();await a.start();a.pay('105');await assert.rejects(a.create({auth:authFor('alice'),data:{siteId:a.siteId,billingMode:'recurring'}}),e=>e.code==='failed-precondition');assert.equal(a.calls.length,1);assert.equal(a.w.siteDoc(a.siteId).published,true);
 });
+test('manual checkout leaves guest mode available and does not force wallet authentication',async()=>{
+ const a=setup();await a.start();assert.equal(a.calls[0].purpose,undefined);assert.equal(a.calls[0].payment_methods.excluded_payment_types,undefined);
+});
+test('manual renewal records its own acceptance once without changing earlier timestamps',async()=>{
+ const {TERMS}=require('../../functions/lib/contract');const a=setup();await a.start();
+ const req={auth:authFor('alice'),data:{siteId:a.siteId,billingMode:'manual',acceptance:{accepted:true,version:TERMS.version}}};
+ await a.create(req);const first=Object.values(a.w.sub(a.subId).contractAcceptances)[0].acceptedAtMs;
+ a.w.clock.advance(3*86400000);await a.create(req);await a.create(req);
+ const entries=Object.values(a.w.sub(a.subId).contractAcceptances);assert.equal(entries.length,2);assert.equal(entries[0].acceptedAtMs,first);assert.equal(entries[1].acceptedAtMs,a.w.clock.now());assert.equal(a.calls.length,2);
+});

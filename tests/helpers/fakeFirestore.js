@@ -54,20 +54,27 @@ function createFakeDb() {
     };
   }
 
-  function query(col, filters) {
+  function query(col, filters, maximum = Infinity, orders = [], after = null) {
     return {
       _col: col,
       where(field, op, value) {
         if (op !== "==") throw new Error("só == suportado");
-        return query(col, [...filters, [field, value]]);
+        return query(col, [...filters, [field, value]], maximum, orders, after);
       },
+      orderBy(field, direction) { return query(col, filters, maximum, [...orders, [field, direction]], after); },
+      startAfter(...values) { return query(col, filters, maximum, orders, values); },
+      limit(n) { return query(col, filters, n, orders, after); },
       async get() {
         const docs = [];
         for (const [key, data] of store) {
           const [c, id] = key.split("/");
           if (c === col && filters.every(([f, v]) => data[f] === v)) docs.push({ id, data: () => structuredClone(data) });
         }
-        return { size: docs.length, docs };
+        const values = doc => orders.map(([f]) => f === '__name__' ? doc.id : doc.data()[f]);
+        const compare = (a,b) => { for(let i=0;i<orders.length;i++) { const c = a[i]<b[i]?-1:a[i]>b[i]?1:0; if(c) return orders[i][1]==='desc'?-c:c; } return 0; };
+        if (orders.length) docs.sort((a,b)=>compare(values(a),values(b)));
+        const selected = after ? docs.filter(d=>compare(values(d),after)>0) : docs;
+        return { size: Math.min(selected.length, maximum), docs: selected.slice(0, maximum) };
       },
     };
   }
@@ -82,6 +89,8 @@ function createFakeDb() {
         },
         where: (f, o, v) => query(col, []).where(f, o, v),
         get: () => query(col, []).get(),
+        limit: n => query(col, []).limit(n),
+        orderBy: (f,d) => query(col, []).orderBy(f,d),
       };
     },
     async runTransaction(fn) {

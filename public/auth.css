@@ -50,3 +50,4 @@
 .env-info{font-size:11px;color:var(--muted);margin-right:10px}
 
 .site-next-step{padding:18px;border:1px solid #ded7f2;border-radius:12px;background:#f7f4ff;color:#30284b}.site-next-step p{font-size:14px;line-height:1.6;margin:10px 0 14px}.site-next-step .btn{white-space:normal;max-width:100%;box-sizing:border-box}
+.site-next-step .setup-list{padding:0;list-style:none;margin:12px 0;display:grid;gap:6px;font-size:14px}.setup-list .ready{color:#21593e}.setup-list .todo{color:#794411}.site-next-step .btn{margin:4px 6px 4px 0}.site-next-step .share-check{display:flex;align-items:center;gap:10px;margin:16px 0 4px;cursor:pointer;font-size:14px}.share-check input[type=checkbox]{width:20px;height:20px;flex:none}

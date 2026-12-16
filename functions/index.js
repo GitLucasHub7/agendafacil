@@ -43,7 +43,11 @@ const engine = makeEngine(deps);
 exports.saveSite = onCall(guard(makeSaveSite({ db, FieldValue, afterSave: (subId) => engine.applyState(subId, null) })));
 
 /** Inicia a assinatura mensal (R$ 21,90) de UM site do usuário; devolve o link do checkout do Mercado Pago. */
-exports.createSubscription = onCall({ secrets }, guard(makeCreateSubscription({ ...deps, getPaymentEnvironment, getAppBaseUrl: () => appBaseUrl.value() })));
+const createSubscription = makeCreateSubscription({ ...deps, getPaymentEnvironment, getAppBaseUrl: () => appBaseUrl.value() });
+exports.createSubscription = onCall({ secrets }, guard(async request => {
+  require('./lib/contract').requireAcceptance(request);
+  return createSubscription(request);
+}));
 
 /** Cancela a assinatura do site: o acesso continua até o fim do período já pago. */
 exports.cancelSubscription = onCall({ secrets }, guard(makeCancelSubscription({ ...deps, engine })));
@@ -76,3 +80,5 @@ exports.retryWebhookEvents = onSchedule({ schedule: "every 15 minutes", timeZone
   const summary = await makeRetryWebhookEvents({ ...deps, getProviderForEnvironment: getSubscriptionProvider, engine })();
   console.log("retryWebhookEvents:", JSON.stringify(summary));
 });
+
+exports.manageSupport = onCall(guard(require('./lib/support').makeSupport({ db })));

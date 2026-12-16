@@ -75,6 +75,49 @@
     return b;
   }
 
+  const setupCache = new Map();
+  function onboarding(id, publicUrl, paid) {
+    const section = el('section',{class:'site-next-step','aria-label':'Preparar seu atendimento'});
+    const title = el('strong',{text:'Seu site está no ar. Prepare sua agenda.'});
+    const steps = el('ul',{class:'setup-list','aria-live':'polite'});
+    const hint = el('p',{text:'Para abrir a agenda, ative Receber agendamentos online e salve.'});
+    const link = el('a',{class:'btn secondary',href:'agenda.html?site='+encodeURIComponent(id)+'#configuracoes',text:'Revisar e abrir agenda'});
+    const key = 'af-share:'+publicUrl;
+    const check = el('input',{type:'checkbox'});
+    try { check.checked = localStorage.getItem(key)==='yes'; } catch {}
+    check.onchange=()=>{try {localStorage.setItem(key,check.checked?'yes':'no');}catch{}};
+    const shared = el('label',{class:'share-check'},[check,el('span',{text:'Já divulguei o link (lembrete neste aparelho)'})]);
+    function row(yes,text) {
+      steps.append(el('li',{class:yes?'ready':'todo',text:(yes?'✓ ':'Pendente · ')+text}));
+    }
+    const refresh=button('Conferir agenda',()=>load(true),true);
+    async function load(force=false) {
+      refresh.disabled=true;
+      steps.replaceChildren();
+      row(true,'Site publicado');
+      if (paid) row(true,'Pagamento confirmado');
+      try {
+        if(force || !setupCache.has(id)) setupCache.set(id, AF.functions.httpsCallable('manageBookings')({action:'setupStatus',siteId:id}));
+        const {data}=await setupCache.get(id);
+        if(typeof data?.enabled!=='boolean') throw Error();
+        row(data.services,'Serviços cadastrados');
+        row(data.days,'Dias de atendimento definidos');
+        row(data.contact,'Telefone de contato');
+        row(data.enabled,'Reservas ativadas');
+        const ready=data.enabled && data.services && data.days && data.contact;
+        title.textContent=ready?'Sua agenda está aberta':'Seu site está no ar. Confira a agenda.';
+        hint.textContent=ready?'Confira os horários no site antes de divulgar o link.':'Revise os itens pendentes, ative Receber agendamentos online e salve.';
+        link.textContent=ready?'Revisar agenda':'Revisar e abrir agenda';
+      } catch {
+        setupCache.delete(id);
+        hint.textContent='Não foi possível conferir a agenda. Veja Receber agendamentos online em Agenda e serviços.';
+      } finally { refresh.disabled=false; }
+    }
+    section.append(title,steps,hint,link,refresh,shared);
+    load();
+    return section;
+  }
+
   function card(id, site) {
     const sub = site.subscriptionId ? subs.get(site.subscriptionId) : null;
     const info = describe(site, sub);
@@ -124,11 +167,7 @@
       el("small", { text: `${R.getSegment(site).label} · endereço /s/${site.published ? site.publishedSlug || site.slug || "" : R.slugify(site.name)}` }),
       publicUrl ? el("a", { class: "site-url", href: publicUrl, target: "_blank", rel: "noopener", text: publicUrl }) : el("small", { text: "Ainda não publicado." }),
       el("small", { text: info.note }),
-      ...(publicUrl && !spark ? [el("section", { class: "site-next-step", "aria-label": "Preparar seu atendimento" }, [
-        el("strong", { text: "Seu site está no ar. Prepare sua agenda." }),
-        el("p", { text: "Antes de divulgar, confira serviços, preços, dias, horários e telefone de contato. Para abrir as reservas, ative Receber agendamentos online e salve. Se já fez isso, sua configuração continua valendo." }),
-        el("a", { class: "btn secondary", href: `agenda.html?site=${encodeURIComponent(id)}#configuracoes`, text: "Revisar e abrir agenda" }),
-      ])] : []),
+      ...(publicUrl && !spark ? [onboarding(id, publicUrl, ['active','manual_active','cancelled_active'].includes(info.kind))] : []),
       el("small", { text: `Atualizado: ${site.updatedAt && site.updatedAt.toDate ? site.updatedAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}` }),
       actions,
     ]);

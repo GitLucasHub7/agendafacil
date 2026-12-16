@@ -135,3 +135,12 @@ test("usuário sem dados também pode excluir; assinatura suspensa (sem acesso) 
   assert.equal(await code(del({ auth: fresh("alice"), data: { confirm: "EXCLUIR" } })), "ok");
   assert.equal(w.gw.count("cancelPreapproval"), 1, "assinatura suspensa mas viva no gateway foi cancelada");
 });
+test('account deletion removes support messages and anonymizes contract owner',async()=>{
+ const w=world(),{del,fresh}=setupDelete(w);
+ w.db.seed('subscriptions/contracttest',{ownerUid:'alice',siteId:'oldsite',status:'cancelled',mpStatus:'cancelled',contractAcceptances:{v1:{ownerUid:'alice',version:'v1',acceptedAtMs:100}}});
+ w.db.seed('supportTickets/owned',{ownerUid:'alice',message:'Pedido privado'});
+ w.db.seed('supportLimits/owned',{ownerUid:'alice',count:1});
+ await del({auth:fresh('alice'),data:{confirm:'EXCLUIR'}});
+ assert.equal(w.db._store.has('supportTickets/owned'),false);assert.equal(w.db._store.has('supportLimits/owned'),false);
+ assert.match(w.sub('contracttest').contractAcceptances.v1.ownerUid,/^deleted_/);
+});

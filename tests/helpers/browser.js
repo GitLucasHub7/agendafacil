@@ -94,4 +94,4 @@ async function loadPage(file, { scripts, state = {}, url, config, appCheckKey, a
   return { w, doc: w.document, calls: fb.calls, redirects, navigations, confirms, clipboard, prompts, tick };
 }
 
-module.exports = { loadPage };
+module.exports = { loadPage, makeFirebase };

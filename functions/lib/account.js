@@ -49,7 +49,7 @@ function makeDeleteAccount({ db, FieldValue, getProvider, deleteAuthUser, now = 
     const anon = `deleted_${crypto.createHash("sha256").update(uid).digest("hex").slice(0, 16)}`;
 
     // Reservas contêm dados de contato dos visitantes; não ficam órfãs após excluir o negócio.
-    for (const collection of ['bookings', 'bookingDays', 'bookingSettings', 'teamMembers']) {
+    for (const collection of ['bookings', 'bookingDays', 'bookingSettings', 'teamMembers', 'supportTickets', 'supportLimits']) {
       const records = await db.collection(collection).where('ownerUid', '==', uid).get();
       for (const record of records.docs) await db.collection(collection).doc(record.id).delete();
     }
@@ -74,7 +74,7 @@ function makeDeleteAccount({ db, FieldValue, getProvider, deleteAuthUser, now = 
     for (const claim of claims) await db.collection("slugClaims").doc(claim.id).delete();
 
     for (const s of subs) {
-      await db.collection("subscriptions").doc(s.id).update({ ownerUid: anon, accountDeleted: true, status: "cancelled", statusReason: "account_deleted", requestedCancel: true, settled: true, initPoint: null, manualCheckoutUrl: null, accessUntil: null, updatedAt: FieldValue.serverTimestamp() });
+      await db.collection("subscriptions").doc(s.id).update({ ...(s.contractAcceptances ? { contractAcceptances: Object.fromEntries(Object.entries(s.contractAcceptances).map(([key, entry]) => [key, { ...entry, ownerUid: anon }])) } : {}), ownerUid: anon, accountDeleted: true, status: "cancelled", statusReason: "account_deleted", requestedCancel: true, settled: true, initPoint: null, manualCheckoutUrl: null, accessUntil: null, updatedAt: FieldValue.serverTimestamp() });
     }
     for (const col of ["subscriptionInvoices", "payments", "incidents"]) {
       const snap = await db.collection(col).where("ownerUid", "==", uid).get();

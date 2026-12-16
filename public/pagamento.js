@@ -9,16 +9,30 @@
     const snap = await AF.db.collection('sites').doc(siteId).get();
     if (!snap.exists || snap.data().ownerUid !== user.uid) throw new Error('Site não encontrado na sua conta.');
     $('#payment-site').textContent = snap.data().name || 'Seu site';
+    // Records are owner-readable; the server, never this page, creates acceptance timestamps.
+    if (snap.data().subscriptionId) {
+      try {
+        const subscription = await AF.db.collection('subscriptions').doc(snap.data().subscriptionId).get();
+        for (const entry of Object.values(subscription.data()?.contractAcceptances || {})) {
+          const p = document.createElement('p'), a = document.createElement('a');
+          p.textContent = 'Aceite registrado em ' + new Date(entry.acceptedAtMs).toLocaleString('pt-BR') + ' — ' + (entry.billingMode === 'manual' ? 'Pagamento de um mês' : 'Assinatura recorrente') + '. ';
+          if (/^\/legal\/termos-[a-f0-9]{16}\.html$/.test(entry.url)) { a.href=entry.url; a.textContent='Consultar termos aceitos'; p.append(a); }
+          $('#contract-history').append(p);
+        }
+      } catch { $('#contract-history').textContent='Não foi possível consultar o histórico da contratação agora.'; }
+    }
+
     $('#payment-options').hidden = false;
     let busy = false;
     const buttons = [$('#pay-recurring'), $('#pay-manual')];
     async function pay(billingMode) {
       if (busy) return;
+      if (!$('#accept-terms').checked) { say('Leia e aceite os termos antes de continuar.'); return; }
       busy = true; buttons.forEach(b => { b.disabled = true; }); say('Preparando seu pagamento…');
       try {
         await user.reload(); await user.getIdToken(true);
         if (!user.emailVerified) throw new Error('Confirme seu e-mail antes de pagar. Você pode reenviar a confirmação em Meus sites.');
-        const result = (await AF.functions.httpsCallable('createSubscription')({ siteId, billingMode })).data;
+        const result = (await AF.functions.httpsCallable('createSubscription')({ siteId, billingMode, acceptance: { accepted: true, version: $('#accept-terms').dataset.version } })).data;
         if (result.processing) { say('Estamos confirmando a criação do checkout. Aguarde alguns instantes antes de tentar novamente.'); return; }
         if (!/^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.[a-z]{2})?\//i.test(result.initPoint || '')) throw new Error('Não foi possível abrir um endereço de pagamento válido.');
         AF.navigate(result.initPoint);

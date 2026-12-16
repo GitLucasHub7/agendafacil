@@ -240,3 +240,9 @@ test("SPARK leitura: o dono lê e lista só os próprios; outros não", async ()
   await assertFails(as(W).collection("sites").get());
   await assertFails(as(B).collection("sites").where("ownerUid", "==", W).get());
 });
+test('support tickets and rate counters cannot be read or modified directly by any client', async()=>{
+ for(const uid of ['alice','bob',null]) for(const col of ['supportTickets','supportLimits']) {
+   await assertFails(as(uid).doc(col+'/ticket').get());
+   await assertFails(as(uid).doc(col+'/ticket').set({ownerUid:uid,status:'resolved'}));
+ }
+});

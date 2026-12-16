@@ -1,0 +1,2 @@
+# Preserve immutable legal snapshots byte for byte across Windows/Linux checkouts.
+public/legal/*.html -text whitespace=cr-at-eol

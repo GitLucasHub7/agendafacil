@@ -22,7 +22,7 @@ test("Functions carregam com os SDKs reais e credencial sintética, sem rede nem
     for (const instance of app.getApps()) await app.deleteApp(instance);
   });
   const handlers = fnRequire("./index.js");
-  const expected = ["saveSite", "createSubscription", "cancelSubscription", "syncSubscription", "publishChanges", "deleteAccount", "paymentWebhook", "reconcileSubscriptions", "retryWebhookEvents", "getBookingAvailability", "createBooking", "manageBookings", "livePaymentWebhook", "checkPaymentReadiness"];
+  const expected = ["saveSite", "createSubscription", "cancelSubscription", "syncSubscription", "publishChanges", "deleteAccount", "paymentWebhook", "reconcileSubscriptions", "retryWebhookEvents", "getBookingAvailability", "createBooking", "manageBookings", "manageSupport", "livePaymentWebhook", "checkPaymentReadiness"];
   assert.deepEqual(Object.keys(handlers).sort(), expected.sort());
   for (const name of expected) { assert.equal(typeof handlers[name], "function"); assert.ok(handlers[name].__endpoint, name); }
   for (const name of expected) {
@@ -31,5 +31,6 @@ test("Functions carregam com os SDKs reais e credencial sintética, sem rede nem
     assert.equal(endpoint.maxInstances, name === "reconcileSubscriptions" || name === "retryWebhookEvents" ? 1 : 3, name);
     assert.equal(endpoint.availableMemoryMb, 256, name);
   }
+  await assert.rejects(handlers.createSubscription.run({ auth: {uid:'alice',token:{email_verified:true}}, data:{} }), e => e.code === 'failed-precondition');
   assert.equal(credentialCalls, 0);
 });

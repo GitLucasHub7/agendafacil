@@ -212,7 +212,7 @@ function makeCreateSubscription({ db, FieldValue, getProvider, getAppBaseUrl, ge
   // Transação ÚNICA: trava de criação por site + reserva do endereço + registro da assinatura.
   // O Firestore reexecuta a transação se outra escrita concorrente mudar o que foi lido: por isso duas
   // chamadas simultâneas nunca abrem dois preapprovals nem dois sites reservam o mesmo slug.
-  async function reserve(uid, siteId, billingMode) {
+  async function reserve(uid, siteId, billingMode, acceptance) {
     return db.runTransaction(async (tx) => {
       const ts = now();
       const siteRef = db.collection("sites").doc(siteId);
@@ -231,6 +231,16 @@ function makeCreateSubscription({ db, FieldValue, getProvider, getAppBaseUrl, ge
       const claimSnap = await tx.get(db.collection("slugClaims").doc(slug));
       const pubSnap = await tx.get(db.collection("publicSites").doc(slug));
       const oldClaimSnap = site.slugClaim && site.slugClaim !== slug ? await tx.get(db.collection("slugClaims").doc(site.slugClaim)) : null;
+      const contractFields = (generation = 0, inherit = true) => {
+        if (!acceptance) return {};
+        const terms = require('./contract').TERMS;
+        const key = terms.version + '_' + billingMode + '_' + generation;
+        const previous = inherit ? (existing?.contractAcceptances || {}) : {};
+        if (previous[key]) return {};
+        const record = { ...terms, acceptedAt: FieldValue.serverTimestamp(), acceptedAtMs: ts, ownerUid: uid, siteId, billingMode, priceCents: PLAN.priceCents, currency: PLAN.currency };
+        return { contractAcceptances: { ...previous, [key]: record } };
+      };
+
 
       if (existing) {
         if (existing.creationState === "needs_cancel") return { type: "processing", subscriptionId: existing.id };
@@ -239,11 +249,13 @@ function makeCreateSubscription({ db, FieldValue, getProvider, getAppBaseUrl, ge
         if ((existing.paymentEnvironment || 'test') !== getPaymentEnvironment() && existing.mpPreapprovalId && existing.mpStatus !== 'cancelled') return { type: "retire", sub: existing };
         const alive = existing.status === STATUS.PENDING && existing.requestedCancel !== true && existing.mpStatus !== "cancelled";
         if (alive && existing.creationState === "creating") {
+          const accepted = contractFields(existing.manualCheckoutGeneration || 0);
+          if (Object.keys(accepted).length) tx.update(db.collection("subscriptions").doc(existing.id), accepted);
           if (ts - (existing.creationStartedAtMs || 0) < CREATION_LOCK_MS) return { type: "processing", subscriptionId: existing.id };
           return { type: "recover", sub: existing };
         }
         if (existing.billingMode === 'manual' && billingMode === 'manual' && existing.mpPreapprovalId && !existing.requestedCancel && existing.creationState !== 'creating' && !(existing.manualCheckoutExpiresAt > ts)) {
-          tx.update(db.collection('subscriptions').doc(existing.id), { creationState: 'creating', creationStartedAtMs: ts, manualCheckoutGeneration: (existing.manualCheckoutGeneration || 0) + 1, initPoint: null, manualCheckoutUrl: null });
+          tx.update(db.collection('subscriptions').doc(existing.id), { ...contractFields((existing.manualCheckoutGeneration || 0) + 1), creationState: 'creating', creationStartedAtMs: ts, manualCheckoutGeneration: (existing.manualCheckoutGeneration || 0) + 1, initPoint: null, manualCheckoutUrl: null });
           return { type: 'created', subscriptionId: existing.id, slug };
         }
         if (alive && existing.creationState !== "failed" && existing.initPoint && ts - (existing.createdAtMs || 0) < PENDING_ABANDON_DAYS * DAY_MS) {
@@ -256,6 +268,8 @@ function makeCreateSubscription({ db, FieldValue, getProvider, getAppBaseUrl, ge
           if (oldClaimSnap && oldClaimSnap.exists && oldClaimSnap.data().siteId === siteId && oldClaimSnap.data().state === "reserved") tx.delete(db.collection("slugClaims").doc(site.slugClaim));
           if (existing.slug !== slug) tx.update(db.collection("subscriptions").doc(existing.id), { slug, updatedAt: FieldValue.serverTimestamp() });
           if (site.slugClaim !== slug) tx.update(siteRef, { slugClaim: slug });
+          const accepted = contractFields(existing.manualCheckoutGeneration || 0);
+          if (Object.keys(accepted).length) tx.update(db.collection("subscriptions").doc(existing.id), accepted);
           return { type: "reuse", subscriptionId: existing.id, initPoint: existing.initPoint };
         }
         if (existing.mpPreapprovalId && existing.mpStatus !== "cancelled") return { type: "retire", sub: existing };
@@ -268,6 +282,7 @@ function makeCreateSubscription({ db, FieldValue, getProvider, getAppBaseUrl, ge
       tx.set(db.collection("slugClaims").doc(slug), reservedClaim({ slug, siteId, ownerUid: uid, subscriptionId: subRef.id, now: ts, prev: claimSnap.exists && claimSnap.data().siteId === siteId ? claimSnap.data() : null }));
       if (oldClaimSnap && oldClaimSnap.exists && oldClaimSnap.data().siteId === siteId && oldClaimSnap.data().state !== "published") tx.delete(db.collection("slugClaims").doc(site.slugClaim));
       tx.set(subRef, {
+        ...contractFields(0, false),
         paymentEnvironment: getPaymentEnvironment(),
         billingMode,
         ownerUid: uid,
@@ -346,7 +361,7 @@ function makeCreateSubscription({ db, FieldValue, getProvider, getAppBaseUrl, ge
 
     let decision;
     for (let attempt = 0; attempt < 3; attempt++) {
-      decision = await reserve(auth.uid, siteId, billingMode);
+      decision = await reserve(auth.uid, siteId, billingMode, request.data?.acceptance?.accepted === true && request.data.acceptance.version === require('./contract').TERMS.version);
       if (decision.type === "recover") decision = await recover(decision.sub, payerEmail);
       if (decision.type === "retire") {
         await makeEngine(ctx).syncFromGateway(decision.sub.id);
