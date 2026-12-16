@@ -4,7 +4,8 @@ const { world, authFor } = require('../helpers/world');
 const { FieldValue } = require('../helpers/fakeFirestore');
 const { withManualCheckout, PREFIX } = require('../../functions/payments/manualCheckout');
 const { makeCreateSubscription, makeEngine, makeWebhook, makeReconcile } = require('../../functions/lib/subscriptions');
-function setup() {
+function setup(profile = {}) {
+  class User { async get() { return profile; } }
   const w = world(); const records = new Map(); const prefs = new Map(); const calls = []; let seq = 0;
   class MercadoPagoConfig {}
   class Preference {
@@ -19,7 +20,7 @@ function setup() {
     async cancel({id}) { records.get(String(id)).status='cancelled'; return records.get(String(id)); }
   }
   const recurring={...w.gw.provider,getPayment:async id=>{const p=records.get(String(id));return p?{id:String(p.id),status:p.status,amountCents:Math.round(p.transaction_amount*100),currency:p.currency_id}:w.gw.provider.getPayment(id);}};
-  const provider=withManualCheckout({recurring,db:w.db,accessToken:'FAKE',environment:'test',now:w.clock.now,sdk:{MercadoPagoConfig,Preference,Payment}});
+  const provider=withManualCheckout({recurring,db:w.db,accessToken:'FAKE',environment:'test',now:w.clock.now,sdk:{MercadoPagoConfig,Preference,Payment,User}});
   const deps={db:w.db,FieldValue,getProvider:()=>provider,now:w.clock.now};
   const engine=makeEngine(deps);
   const create=makeCreateSubscription({...deps,getAppBaseUrl:()=> 'https://example.web.app'});
@@ -68,4 +69,14 @@ test('manual renewal records its own acceptance once without changing earlier ti
  await a.create(req);const first=Object.values(a.w.sub(a.subId).contractAcceptances)[0].acceptedAtMs;
  a.w.clock.advance(3*86400000);await a.create(req);await a.create(req);
  const entries=Object.values(a.w.sub(a.subId).contractAcceptances);assert.equal(entries.length,2);assert.equal(entries[0].acceptedAtMs,first);assert.equal(entries[1].acceptedAtMs,a.w.clock.now());assert.equal(a.calls.length,2);
+});
+
+test('Checkout Pro de teste com live_mode só aceita o vendedor fictício confirmado pela API',async()=>{
+ const profile={id:123,site_id:'MLB',tags:['test_user']};
+ for(const [owner,expected] of [[profile,true],[{...profile,id:456},false],[{...profile,tags:[]},false],[{...profile,site_id:'MLA'},false]]){
+  const a=setup(owner);await a.start();a.pay('201','approved',{live_mode:true,collector_id:123});
+  const result=await a.w.hook('payment','201',{handler:a.webhook});
+  assert.equal(a.w.siteDoc(a.siteId).published,expected);
+  if(expected)assert.equal(result.code,200);
+ }
 });

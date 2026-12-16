@@ -17,8 +17,23 @@ function withManualCheckout({ recurring, db, accessToken, environment, verifyMer
   function header(s) {
     return { id: PREFIX + s.id, externalReference: s.id, status: s.requestedCancel ? 'cancelled' : 'pending', amountCents: PLAN.priceCents, currency: PLAN.currency, frequency: 1, frequencyType: 'months', initPoint: s.manualCheckoutUrl || null, nextPaymentDate: null };
   }
-  function invoice(p, s) {
-    if (p.external_reference !== PREFIX + s.id || p.live_mode !== (environment === 'live') || p.currency_id !== PLAN.currency) throw new Error('Pagamento não pertence à cobrança neste ambiente.');
+  // Checkout Pro can report live_mode=true for a test seller's application.
+  // Verify the credential owner independently before accepting that case.
+  let testSeller;
+  async function matchesEnvironment(p) {
+    if (environment === 'live') return p.live_mode === true;
+    if (environment !== 'test') return false;
+    if (p.live_mode === false) return true;
+    if (p.live_mode !== true || !/^[1-9]\d*$/.test(String(p.collector_id))) return false;
+    if (!testSeller) {
+      const profile = await new sdk.User(client).get();
+      if (profile.site_id !== 'MLB' || !Array.isArray(profile.tags) || !profile.tags.includes('test_user')) return false;
+      testSeller = String(profile.id);
+    }
+    return testSeller === String(p.collector_id);
+  }
+  async function invoice(p, s) {
+    if (p.external_reference !== PREFIX + s.id || p.currency_id !== PLAN.currency || !await matchesEnvironment(p)) throw new Error('Pagamento não pertence à cobrança neste ambiente.');
     return { id: 'manual_' + p.id, preapprovalId: PREFIX + s.id, paymentId: String(p.id), paymentStatus: p.status, status: 'processed', amountCents: toCents(p.transaction_amount), currency: p.currency_id, debitDateMs: Date.parse(p.date_approved || p.date_created) || null };
   }
   async function allPayments(s) {
@@ -87,11 +102,11 @@ function withManualCheckout({ recurring, db, accessToken, environment, verifyMer
     async searchInvoices(args) {
       if (isManualId(args.preapprovalId)) {
         const s = await local(args.preapprovalId);
-        return (await allPayments(s)).map(p => invoice(p, s));
+        return Promise.all((await allPayments(s)).map(p => invoice(p, s)));
       }
       if (args.paymentId) {
         const p = await payments.get({ id: String(args.paymentId) });
-        if (isManualId(p.external_reference)) return [invoice(p, await local(p.external_reference))];
+        if (isManualId(p.external_reference)) return [await invoice(p, await local(p.external_reference))];
       }
       return recurring.searchInvoices(args);
     },
