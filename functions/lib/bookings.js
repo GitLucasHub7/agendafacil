@@ -190,7 +190,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     for (const key of ['enabled', 'slotInterval', 'contactPhone', 'days', 'blockedDates', 'services', 'professionals', 'timeZone']) {
       if (storedSettings[key] !== undefined) settings[key] = storedSettings[key];
     }
-    return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => a.time.localeCompare(b.time)) };
+    return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')) };
   }
   return { availability, create, manage };
 }

@@ -51,8 +51,84 @@
   for (const [i, label] of ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].entries()) {
     const wrapper = node('label'); const input = node('input'); input.type = 'checkbox'; input.value = i; wrapper.append(input, document.createTextNode(label)); $('#weekday-options').append(wrapper);
   }
+  const agendaDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+  const agendaClock = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  const validTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  const list = $('#appointments');
+  const count = $('#booking-count');
+  let nextTimer;
+
+  function markNext() {
+    clearTimeout(nextTimer);
+    const now = new Date();
+    const clock = agendaClock.format(now);
+    let nextFound = false;
+    const candidates = list.querySelectorAll('.next-appointment');
+    for (const badge of candidates) {
+      const next = !nextFound && date.value === agendaDay.format(now) && badge.dataset.time > clock;
+      badge.hidden = !next;
+      badge.closest('article').classList.toggle('is-next', next);
+      if (next) nextFound = true;
+    }
+    if (candidates.length) nextTimer = setTimeout(markNext, 60000 - (now.getTime() % 60000));
+  }
+
+  function appointmentCard(booking) {
+    const card = node('article'); card.className = 'appointment';
+    const hasTime = validTime(booking.time);
+    const hour = node(hasTime ? 'time' : 'span', hasTime ? booking.time : 'Sem horário');
+    hour.className = 'appointment-hour';
+    if (hasTime) hour.dateTime = booking.time;
+    const details = node('div');
+    if (booking.status === 'confirmed' && hasTime) {
+      const badge = node('span', 'Próxima reserva');
+      badge.className = 'next-appointment'; badge.dataset.time = booking.time; badge.hidden = true;
+      details.append(badge);
+    }
+    if (booking.name) details.append(node('h3', booking.name));
+    if (booking.service) details.append(node('p', booking.service));
+    if (booking.professionalName) details.append(node('p', 'Profissional: ' + booking.professionalName));
+    const extras = [];
+    if (Number.isFinite(booking.duration)) extras.push(booking.duration + ' min');
+    if (Number.isFinite(booking.priceCents)) extras.push(money(booking.priceCents));
+    if (booking.phone) extras.push(booking.phone);
+    if (extras.length) details.append(node('p', extras.join(' · ')));
+    if (booking.status === 'confirmed' || booking.status === 'cancelled') {
+      details.append(node('p', booking.status === 'confirmed' ? 'Confirmada' : 'Cancelada'));
+    }
+    card.append(hour, details);
+    if (booking.status === 'confirmed' && booking.id) {
+      const cancel = node('button', 'Cancelar reserva'); cancel.type = 'button'; cancel.className = 'secondary';
+      const description = [booking.name, hasTime ? booking.time : '', booking.professionalName].filter(Boolean).join(' · ');
+      if (description) cancel.setAttribute('aria-label', 'Cancelar reserva: ' + description);
+      cancel.addEventListener('click', async () => {
+        if (!confirm('Cancelar esta reserva' + (description ? ' (' + description + ')' : '') + '? Avise o cliente diretamente; não enviamos mensagem automática.')) return;
+        cancel.disabled = true;
+        try { await call('cancel', { bookingId: booking.id }); await load(); }
+        catch (err) {
+          if (['functions/not-found', 'functions/permission-denied', 'functions/unauthenticated'].includes(err.code)) await load();
+          else { showError(err); cancel.disabled = false; }
+        }
+      });
+      details.append(cancel);
+    }
+    return card;
+  }
+
   async function load() {
     const current = ++sequence; message.textContent = 'Carregando agenda…';
+    clearTimeout(nextTimer);
+    list.replaceChildren(); count.textContent = '—';
+    if (!date.value) {
+      list.removeAttribute('aria-busy');
+      message.textContent = 'Escolha uma data para consultar as reservas.';
+      return;
+    }
+    list.setAttribute('aria-busy', 'true');
     try {
       const data = await call('list', { date: date.value });
       if (current !== sequence) return;
@@ -69,31 +145,28 @@
         blockedDates = [...data.settings.blockedDates]; renderDaysOff();
         services.replaceChildren(); data.settings.services.forEach(serviceRow); loadedSettings = true;
       }
-      const list = $('#appointments'); list.replaceChildren();
-      $('#booking-count').textContent = String(data.bookings.filter(b => b.status === 'confirmed').length);
+      const activeCount = data.bookings.filter(b => b.status === 'confirmed').length;
+      count.textContent = activeCount + (activeCount === 1 ? ' confirmada' : ' confirmadas');
       if (!data.bookings.length) {
         const empty = node('div'); empty.className = 'empty-reservations';
         const icon = node('span', '▦'); icon.className = 'empty-icon'; icon.setAttribute('aria-hidden', 'true');
         empty.append(icon, node('h3', 'Seu dia está livre por aqui'), node('p', 'Nenhuma reserva nesta data. Quando um cliente agendar, os detalhes aparecem aqui.'));
         list.append(empty);
       }
-      for (const booking of data.bookings) {
-        const card = node('article'); card.className = 'appointment';
-        if (booking.professionalName) card.append(node('p', 'Profissional: ' + booking.professionalName));
-        card.append(node('h3', `${booking.time} · ${booking.service}`), node('p', `${booking.name} · ${booking.phone}`), node('p', `${booking.duration} min · ${money(booking.priceCents)} · ${booking.status === 'confirmed' ? 'Confirmada' : 'Cancelada'}`));
-        if (booking.status === 'confirmed') {
-          const cancel = node('button', 'Cancelar reserva'); cancel.type = 'button'; cancel.className = 'secondary';
-          cancel.addEventListener('click', async () => {
-            if (!confirm(`Cancelar a reserva de ${booking.name} às ${booking.time}? Avise o cliente diretamente; não enviamos mensagem automática.`)) return;
-            cancel.disabled = true;
-            try { await call('cancel', { bookingId: booking.id }); await load(); } catch (err) { showError(err); cancel.disabled = false; }
-          });
-          card.append(cancel);
-        }
-        list.append(card);
-      }
+      // Ordenação estável: empates preservam as duas reservas; horários ausentes ficam no fim.
+      const sortTime = booking => validTime(booking.time) ? booking.time : '99:99';
+      const ordered = [...data.bookings].sort((a, b) => sortTime(a).localeCompare(sortTime(b)));
+      list.append(...ordered.map(appointmentCard));
+      markNext();
       message.textContent = '';
-    } catch (err) { if (current === sequence) showError(err); }
+    } catch (err) {
+      if (current === sequence) {
+        list.replaceChildren(node('p', 'Não foi possível carregar as reservas. Use Atualizar para tentar novamente.'));
+        count.textContent = '—'; showError(err);
+      }
+    } finally {
+      if (current === sequence) list.removeAttribute('aria-busy');
+    }
   }
   function renderTeam(data) {
     const list = $('#team-list'); list.replaceChildren();
@@ -122,8 +195,17 @@
   });
   if (!siteId || !/^[A-Za-z0-9]{10,40}$/.test(siteId)) { message.textContent = 'Abra a agenda pelo painel de sites.'; return; }
   await AF.requireUser();
-  date.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  date.addEventListener('change', load); $('#refresh-bookings').addEventListener('click', load);
+  date.value = agendaDay.format(new Date());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  let requestedDate = date.value;
+  function dateChanged() {
+    if (date.value === requestedDate) return;
+    requestedDate = date.value;
+    load();
+  }
+  date.addEventListener('input', dateChanged);
+  date.addEventListener('change', dateChanged);
+  $('#refresh-bookings').addEventListener('click', load);
   $('#add-service').addEventListener('click', () => { if (services.children.length >= 12) { message.textContent = 'Máximo de 12 serviços.'; return; } serviceRow(); });
   $('#settings-form').addEventListener('submit', async event => {
     event.preventDefault();

@@ -171,3 +171,45 @@ test('dono carrega e salva intervalo de horários pelo painel', async t => {
   p.doc.querySelector('#settings-form').dispatchEvent(new p.w.Event('submit',{bubbles:true,cancelable:true})); await p.tick();
   assert.equal(p.calls.callable.find(([,b])=>b.action==='saveSettings')[1].settings.slotInterval,60);
 });
+
+test('reservas do dia: ordem estável, próximo de hoje, registros incompletos e falha após revogação', async t => {
+  let bookings = [
+    { time: '14:30', name: '<b>Lia</b>', status: 'confirmed', professionalName: 'Bia', id: 'a' },
+    { time: '14:30', name: 'Rui', status: 'confirmed', professionalName: 'Caio', id: 'b' },
+    { time: '13:30', name: 'Cancelada', status: 'cancelled' },
+    { name: 'Antiga' },
+    { time: '11:00', name: 'Anterior', status: 'confirmed' }
+  ];
+  let failure = false;
+  const p = await loadPage('agenda.html', { url: 'http://localhost/agenda.html?site=site1234567890',
+    config, scripts: ['firebase-config.js', 'auth-shared.js'], state: { user: { uid: 'alice' },
+      callables: { manageBookings: async () => {
+        if (failure) throw Error('Acesso revogado');
+        return { role: 'owner', settings: { days: [], blockedDates: [], services: [] }, bookings };
+      } } } });
+  t.after(() => p.w.close());
+  const NativeDate = p.w.Date;
+  p.w.Date = class extends NativeDate {
+    constructor(...args) { super(...(args.length ? args : ['2026-12-20T12:00:00-03:00'])); }
+  };
+  p.w.eval(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../public/agenda.js'), 'utf8'));
+  await p.tick(40);
+  const cards = () => [...p.doc.querySelectorAll('.appointment')];
+  const refresh = () => p.doc.querySelector('#refresh-bookings').click();
+  const date = p.doc.querySelector('#agenda-date');
+  assert.deepEqual(cards().map(c => c.querySelector('h3').textContent), ['Anterior','Cancelada','<b>Lia</b>','Rui','Antiga']);
+  assert.equal(p.doc.querySelectorAll('.is-next').length, 1);
+  assert.match(cards()[2].textContent, /Próxima reserva.*Profissional: Bia/);
+  assert.equal(cards()[2].querySelector('b'), null);
+  assert.doesNotMatch(cards()[4].textContent, /Profissional|Cancelada|undefined|NaN/);
+  date.value = '2026-12-21'; date.dispatchEvent(new p.w.Event('change')); await p.tick();
+  assert.equal(p.doc.querySelector('.is-next'), null);
+  failure = true; refresh();
+  assert.equal(cards().length, 0);
+  assert.equal(p.doc.querySelector('#appointments').getAttribute('aria-busy'), 'true');
+  await p.tick();
+  assert.match(p.doc.querySelector('#appointments').textContent, /Não foi possível/);
+  assert.equal(p.doc.querySelector('.empty-reservations'), null);
+  failure = false; bookings = []; refresh(); await p.tick();
+  assert.ok(p.doc.querySelector('.empty-reservations'));
+});

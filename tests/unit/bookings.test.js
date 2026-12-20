@@ -95,3 +95,15 @@ test('intervalo configurável filtra início, protege duração e mantém reserv
   await w.manage({auth:{uid:'alice'},data:{siteId,action:'saveSettings',settings:{...settings,contactPhone:'11999999999'}}});
   assert.equal(w.db._store.get('bookingSettings/' + siteId).slotInterval,60,'cliente antigo não apaga intervalo salvo');
 });
+
+test('listagem aceita registro legado sem horário ao lado de uma reserva completa', async () => {
+  const w = setup();
+  const first = await w.create(request());
+  const second = await w.create(request({ time: '10:00', requestKey: 'b'.repeat(32) }));
+  const record = w.db._store.get('bookings/' + second.bookingId);
+  delete record.time;
+  delete record.professionalName;
+  w.db.seed('bookings/' + second.bookingId, record);
+  const result = await w.manage({auth:{uid:'alice'}, data:{siteId,action:'list',date:'2026-11-19'}});
+  assert.deepEqual(result.bookings.map(b => b.id), [first.bookingId, second.bookingId]);
+});
