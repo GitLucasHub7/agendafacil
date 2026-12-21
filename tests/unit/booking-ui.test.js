@@ -213,3 +213,41 @@ test('reservas do dia: ordem estável, próximo de hoje, registros incompletos e
   failure = false; bookings = []; refresh(); await p.tick();
   assert.ok(p.doc.querySelector('.empty-reservations'));
 });
+
+test('aviso de dia lotado acompanha a data e desaparece após nova consulta', async t => {
+  let slots = [];
+  const p = await setup(t, () => assert.fail('criação inesperada'), () => slots);
+  const date = p.doc.querySelector('#booking-date');
+  const note = p.doc.getElementById(date.getAttribute('aria-describedby'));
+  assert.equal(date.nextElementSibling, note);
+  assert.match(note.textContent, /Sem horários livres/);
+  slots = ['09:00'];
+  date.value = '2026-11-29';
+  date.dispatchEvent(new p.w.Event('change'));
+  await p.tick();
+  assert.equal(note.textContent, '');
+  assert.equal(p.doc.querySelector('#booking-time').options.length, 2);
+});
+
+test('telefone sem DDD bloqueia a criação; correção aceita fixo, celular e +55', async t => {
+  let calls = 0;
+  const p = await setup(t, async () => {
+    calls++;
+    return { status: 'confirmed', code: 'TESTE', date: '2026-11-28', time: '09:00' };
+  });
+  const phone = p.doc.querySelector('#booking-phone');
+  const note = p.doc.getElementById(phone.getAttribute('aria-describedby'));
+  for (const value of ['', '91234-5678', 'abc11912345678', '12345678901234']) {
+    phone.value = value; phone.dispatchEvent(new p.w.Event('input')); p.submit();
+    assert.equal(calls, 0);
+    assert.match(note.textContent, /telefone com DDD/);
+    assert.equal(phone.getAttribute('aria-invalid'), 'true');
+  }
+  for (const value of ['(32) 3234-5678', '32912345678', '+55 (32) 91234-5678']) {
+    phone.value = value; phone.dispatchEvent(new p.w.Event('input'));
+    assert.equal(phone.checkValidity(), true);
+    assert.equal(note.textContent, '');
+  }
+  p.submit(); await p.tick();
+  assert.equal(calls, 1);
+});

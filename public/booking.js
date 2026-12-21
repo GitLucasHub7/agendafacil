@@ -7,6 +7,9 @@
     let professionals = [];
     const service = document.getElementById('booking-service');
     const date = document.getElementById('booking-date');
+    const dateNote = document.getElementById('booking-date-note');
+    const phone = document.getElementById('booking-phone');
+    const phoneNote = document.getElementById('booking-phone-note');
     const time = document.getElementById('booking-time');
     const submit = document.getElementById('booking-submit');
     const fields = document.getElementById('booking-fields');
@@ -23,6 +26,7 @@
     function clearTimes(label) { time.replaceChildren(new Option(label, '')); submit.disabled = true; }
     async function loadSlots() {
       const current = ++sequence;
+      dateNote.textContent = '';
       clearTimes('Carregando horários…');
       message.textContent = '';
       if (professional.required && !professional.value) { clearTimes('Escolha um profissional'); return; }
@@ -31,7 +35,7 @@
         if (current !== sequence) return;
         clearTimes(data.slots?.length ? 'Escolha um horário' : 'Nenhum horário disponível');
         for (const value of data.slots || []) time.add(new Option(value, value));
-        if (!data.slots?.length) message.textContent = 'Não há horários livres nesta data. Escolha outro dia.';
+        if (!data.slots?.length) dateNote.textContent = 'Sem horários livres nesta data. Escolha outro dia.';
         return true;
       } catch (err) { if (current === sequence) { clearTimes('Indisponível'); message.textContent = errorText(err); } }
     }
@@ -73,13 +77,31 @@
     service.addEventListener('change', loadSlots);
     time.addEventListener('change', () => { submit.disabled = !time.value; });
     form.addEventListener('change', () => { requestKey = crypto.randomUUID(); });
+    function validatePhone(showError) {
+      const value = phone.value.trim();
+      const digits = value.replace(/\D/g, '');
+      const localNumber = /^[1-9]\d{9,10}$/.test(digits) && !value.startsWith('+');
+      const withCountryCode = /^55[1-9]\d{9,10}$/.test(digits);
+      const valid = /^\+?[\d ()-]+$/.test(value) && (localNumber || withCountryCode);
+      const hint = 'Digite o telefone com DDD. Exemplo: (32) 91234-5678.';
+      phone.setCustomValidity(valid ? '' : hint);
+      phoneNote.textContent = valid || (!value && !showError) ? '' : hint;
+      if (valid || showError) {
+        if (valid) phone.removeAttribute('aria-invalid');
+        else phone.setAttribute('aria-invalid', 'true');
+      }
+    }
+    phone.addEventListener('input', () => validatePhone(false));
+    phone.addEventListener('blur', () => validatePhone(!!phone.value || !!phoneNote.textContent));
+    phone.addEventListener('invalid', () => validatePhone(true));
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      validatePhone(true);
       if (submitting || confirmed || !form.reportValidity() || !time.value) return;
       submitting = true;
       fields.disabled = true; message.textContent = 'Confirmando sua reserva…';
       try {
-        const result = await call('createBooking', { slug, date: date.value, time: time.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}), name: document.getElementById('booking-name').value, phone: document.getElementById('booking-phone').value, consent: document.getElementById('booking-consent').checked, requestKey });
+        const result = await call('createBooking', { slug, date: date.value, time: time.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}), name: document.getElementById('booking-name').value, phone: phone.value, consent: document.getElementById('booking-consent').checked, requestKey });
         if (result.status !== 'confirmed') { message.textContent = 'Esta reserva foi cancelada. Recarregue a página para reservar novamente.'; return; }
         const chosen = catalog.find(s => s.id === service.value);
         message.textContent = `Reserva confirmada!\n${site.name} — ${chosen.name}${professional.value ? ' · ' + professionals.find(p => p.id === professional.value)?.name : ''}\n${result.date.split('-').reverse().join('/')} às ${result.time} (horário de Brasília).\nCódigo: ${result.code}\nGuarde esta confirmação. Para alterar ou cancelar, fale com o estabelecimento. Nenhum pagamento foi realizado por este formulário.`;
