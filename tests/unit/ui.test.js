@@ -38,6 +38,15 @@ test('endereço ocupado pode ser corrigido na publicação sem perder o rascunho
 test('nome curto mantém a pessoa na última etapa e não abre pagamento', async t => {
   const page = await loadPage('editor.html', {scripts: EDITOR, config: VALID, state: editorState(verifiedUser)});
   t.after(() => page.w.close()); await page.tick();
+  const next = page.doc.querySelector('#next-button');
+  for (const name of ['', '  A ']) {
+    typeName(page, name); next.click();
+    assert.equal(page.doc.querySelector('[data-step="1"]').hidden, false);
+    assert.equal(page.doc.activeElement.id, 'business-name');
+    assert.match(page.doc.querySelector('#business-name-error').textContent, /3 caracteres/);
+  }
+  typeName(page, 'Ateliê');
+  assert.equal(page.doc.querySelector('#business-name-error').textContent, '');
   for (let i = 0; i < 3; i++) page.doc.querySelector('#next-button').click();
   const input = page.doc.querySelector('#publish-business-name'); input.value = 'AB';
   input.dispatchEvent(new page.w.Event('input', {bubbles: true}));
@@ -440,4 +449,21 @@ test('editor accepts minute precision and rejects closing before opening',async(
  assert.equal(start.type,'time');assert.equal(start.step,'60');start.value='09:07';start.dispatchEvent(new page.w.Event('change',{bubbles:true}));
  assert.equal(start.value,'09:07');end.value='09:06';end.dispatchEvent(new page.w.Event('change',{bubbles:true}));
  assert.equal(end.value,'20:00');assert.match(page.doc.querySelector('#toast').textContent,/depois/);page.w.close();
+});
+
+test('Ver prévia permite voltar à revisão sem abrir contratação ou publicar', async t => {
+  const page = await loadPage('editor.html', { scripts: EDITOR, config: VALID, state: editorState(verifiedUser) });
+  t.after(() => page.w.close());
+  await page.tick();
+  typeName(page, 'Ateliê de teste');
+  const find = selector => page.doc.querySelector(selector);
+  for (let step = 1; step < 4; step++) find('#next-button').click();
+  find('#review-preview').click();
+  assert.equal(find('#preview-modal').open, true);
+  assert.equal(find('#modal-preview-copy #preview-name-nav').textContent, 'Ateliê de teste');
+  find('#close-preview').click();
+  assert.equal(find('#preview-modal').open, false);
+  assert.equal(find('[data-step="4"]').hidden, false);
+  assert.equal(find('#checkout-modal').open, false);
+  assert.ok(page.calls.callable.every(([name]) => name === 'saveSite'));
 });

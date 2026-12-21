@@ -113,6 +113,10 @@ function updateConfig(partial) {
     updateBuilderControls(); return;
   }
   config = next;
+  if (hasValidName() && $("#business-name").hasAttribute("aria-invalid")) {
+    $("#business-name").removeAttribute("aria-invalid");
+    setText("#business-name-error", "");
+  }
   scheduleSave();
   updateBuilderControls();
   renderPreview();
@@ -356,7 +360,15 @@ function bindEvents() {
   $("#work-end").addEventListener("change", event => updateConfig({ end: event.target.value }));
   $("#work-interval").addEventListener("change", event => updateConfig({ interval: event.target.value }));
 
-  $("#next-button").addEventListener("click", () => showStep(currentStep + 1));
+  $("#next-button").addEventListener("click", () => {
+    if (currentStep === 1 && !hasValidName()) {
+      setText("#business-name-error", "Digite um nome com pelo menos 3 caracteres.");
+      $("#business-name").setAttribute("aria-invalid", "true");
+      $("#business-name").focus();
+      return;
+    }
+    showStep(currentStep + 1);
+  });
   $("#back-button").addEventListener("click", () => showStep(currentStep - 1));
   $$(".step-link").forEach(button => button.addEventListener("click", () => {
     const step = Number(button.dataset.stepLink);
@@ -373,11 +385,22 @@ function bindEvents() {
   $("#close-checkout").addEventListener("click", () => $("#checkout-modal").close());
   $("#help-button").addEventListener("click", () => showToast("Dica: escolha as opções e veja a prévia mudar ao vivo."));
   $("#preview-booking-button").addEventListener("click", () => showToast("Na versão publicada, os clientes escolherão o horário aqui."));
-  $("#expand-preview").addEventListener("click", () => {
-    $("#modal-preview-copy").innerHTML = $("#site-preview").outerHTML;
-    $("#preview-modal").showModal();
+  const dialog = $("#preview-modal");
+  let previewOpener;
+  function openPreview(event) {
+    previewOpener = event.currentTarget;
+    $("#modal-preview-copy").replaceChildren($("#site-preview").cloneNode(true));
+    $("#modal-preview-copy").scrollTop = 0;
+    dialog.showModal();
+    $("#close-preview").focus();
+  }
+  $("#expand-preview").addEventListener("click", openPreview);
+  $("#review-preview").addEventListener("click", openPreview);
+  $("#close-preview").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    $("#modal-preview-copy").replaceChildren();
+    previewOpener?.focus();
   });
-  $("#close-preview").addEventListener("click", () => $("#preview-modal").close());
 }
 
 const SAFE_ID = /^[A-Za-z0-9]{10,40}$/;

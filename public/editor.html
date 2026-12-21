@@ -44,7 +44,7 @@
             <button class="segment-card" data-segment="tattoo"><span class="segment-icon">✧</span><strong>Tatuagem</strong><small>Arte e personalidade</small></button>
             <button class="segment-card" data-segment="other"><span class="segment-icon">＋</span><strong>Outro serviço</strong><small>Personalize como quiser</small></button>
           </div>
-          <div class="field-card name-card"><label for="business-name">Como seu negócio se chama?</label><div class="text-field"><span id="name-field-icon">✂</span><input id="business-name" maxlength="45" value="Maicon do Corte" placeholder="Ex.: Studio da Ana" /></div><small>Esse nome aparece no topo do seu site.</small></div>
+          <div class="field-card name-card"><label for="business-name">Como seu negócio se chama?</label><div class="text-field"><span id="name-field-icon">✂</span><input id="business-name" required minlength="3" maxlength="45" aria-describedby="business-name-hint business-name-error" value="Maicon do Corte" placeholder="Ex.: Studio da Ana" /></div><small id="business-name-hint">Esse nome aparece no topo do seu site.</small><p id="business-name-error" role="status"></p></div>
         </section>
 
         <section class="builder-step" data-step="2" hidden>
@@ -67,12 +67,13 @@
         </section>
 
         <section class="builder-step publish-step" data-step="4" hidden>
-          <div class="ready-symbol">✓</div><p>PRONTINHO</p><h2>Seu site já tem<br><em>a sua cara.</em></h2><span>Revise a prévia ao lado. Quando estiver feliz com ela, é só publicar.</span>
+          <div class="ready-symbol">✓</div><p>PRONTINHO</p><h2>Seu site já tem<br><em>a sua cara.</em></h2><span>Veja como seu site ficou antes de publicar.</span>
           <div class="publish-name-editor" id="publish-name-editor"><label for="publish-business-name">Nome do negócio</label><input id="publish-business-name" type="text" autocomplete="organization" aria-describedby="publish-name-help publish-address-status"><small id="publish-name-help">O endereço é criado a partir deste nome. Você pode ajustá-lo aqui, sem voltar às etapas anteriores.</small><p id="publish-address-status" role="status" aria-live="polite"></p></div>
           <div class="site-address"><span>Seu endereço</span><strong id="published-address">maicon-do-corte</strong><button id="copy-link" title="Copiar endereço">⧉</button></div>
           <div class="publish-checklist"><p><span>✓</span> Identidade e logo escolhidas</p><p><span>✓</span> Agenda configurada</p><p><span>✓</span> Pronto para receber clientes</p></div>
           <p class="verify-notice" id="mode-notice" role="status" hidden></p>
           <p class="verify-notice" id="published-banner" role="status" hidden></p>
+          <button type="button" id="review-preview" class="preview-action" aria-haspopup="dialog">Ver prévia</button>
           <button class="publish-button" id="publish-button">Publicar e ativar meu site <span>→</span></button>
           <small class="publish-note">O pagamento é finalizado com segurança no Mercado Pago.</small>
         </section>
@@ -96,7 +97,10 @@
       </aside>
     </main>
 
-    <dialog class="preview-modal" id="preview-modal"><button id="close-preview" aria-label="Fechar prévia">×</button><div id="modal-preview-copy"></div></dialog>
+    <dialog class="preview-modal" id="preview-modal" aria-label="Prévia do site">
+      <div class="preview-toolbar"><button type="button" class="preview-action" id="close-preview" autofocus>Voltar ao editor</button></div>
+      <div id="modal-preview-copy"></div>
+    </dialog>
     <dialog class="checkout-modal" id="checkout-modal" data-mp-subscriptions-page="without-plan-pending">
       <button class="close-checkout" id="close-checkout" aria-label="Fechar assinatura">×</button>
       <div class="checkout-brand"><span class="brand-symbol">a</span><strong>agendafácil</strong><small>ASSINATURA SEGURA</small></div>
