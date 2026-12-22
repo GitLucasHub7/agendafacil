@@ -211,6 +211,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     const siteId = parseSiteId(b.siteId);
     const access = await teams.access(siteId, auth);
     const { site } = access;
+    if (b.action === 'checkAccess') return { professionalId: access.professionalId || null };
     if (!['list', 'cancel'].includes(b.action) && !access.owner) fail('permission-denied', 'Somente o dono pode configurar a agenda.');
     if (['addProfessional', 'updateProfessional', 'grantMember', 'revokeMember'].includes(b.action)) return teams.manage(siteId, auth, b);
     if (b.action === 'setupStatus') {
@@ -274,7 +275,8 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
       settings.publicAddress = storedSettings.publicAddress || '';
       settings.dateOverrides = storedSettings.dateOverrides || [];
     }
-    return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')) };
+    return { role: finalAccess.owner ? 'owner' : 'staff',
+      ...(!finalAccess.owner && { professionalId: finalAccess.professionalId, professionalName: finalAccess.professionalName }), members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')) };
   }
   return { availability, create, manage };
 }

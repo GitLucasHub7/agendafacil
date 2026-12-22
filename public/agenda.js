@@ -209,7 +209,40 @@
     return card;
   }
 
-  async function load() {
+  let staff = false;
+  let accessTimer;
+  const denied = err => ['not-found', 'unauthenticated', 'permission-denied'].includes(err.code?.replace('functions/', ''));
+  function clearStaff(text) {
+    ++sequence;
+    clearTimeout(accessTimer);
+    clearTimeout(nextTimer);
+    list.replaceChildren(node('p', text));
+    list.removeAttribute('aria-busy');
+    count.textContent = '—';
+    $('#business-name').textContent = '';
+    $('#agenda-state').hidden = true;
+    message.textContent = '';
+  }
+  const accessEnded = 'Seu acesso a esta agenda foi encerrado ou pausado. Fale com o responsável pelo estabelecimento.';
+  function monitorAccess(current, professionalId) {
+    // Verifica apenas o vínculo, sem buscar reservas de novo.
+    accessTimer = setTimeout(async () => {
+      if (document.hidden || current !== sequence) return;
+      const timeout = setTimeout(() => {
+        if (current === sequence) clearStaff('Não foi possível verificar o acesso. Toque em Atualizar.');
+      }, 10000);
+      try {
+        const result = await call('checkAccess');
+        if (current !== sequence) return;
+        if (!professionalId || result.professionalId !== professionalId) clearStaff(accessEnded);
+        else monitorAccess(current, professionalId);
+      } catch (err) {
+        if (current === sequence) clearStaff(denied(err) ? accessEnded : 'Sem conexão com a agenda. Toque em Atualizar.');
+      } finally { clearTimeout(timeout); }
+    }, 30000);
+  }
+  async function load(focusId, notice) {
+    clearTimeout(accessTimer);
     const current = ++sequence; message.textContent = 'Carregando agenda…';
     clearTimeout(nextTimer);
     list.replaceChildren(); count.textContent = '—';
@@ -224,7 +257,19 @@
       if (current !== sequence) return;
       $('#business-name').textContent = data.siteName;
       document.querySelectorAll('[data-owner-only]').forEach(el => { el.hidden = data.role === 'staff'; });
-      renderTeam(data);
+      staff = data.role === 'staff';
+      if (staff && document.hidden) { clearStaff('Atualize para consultar sua agenda.'); return; }
+      $('#agenda-state').hidden = false;
+      if (staff) {
+        $('#agenda-title').textContent = 'Minha agenda';
+        $('.agenda-hero .eyebrow').textContent = data.professionalName || 'Equipe';
+        $('.back-link').textContent = '← Minhas agendas';
+        monitorAccess(current, data.professionalId);
+      }
+      renderTeam(data, focusId, notice);
+      if (!staff && !loadedSettings && ['#configuracoes', '#equipe'].includes(location.hash)) {
+        $(location.hash).scrollIntoView?.({ block: 'start' });
+      }
       updateState(data.settings.enabled);
       $('#business-hours').textContent = 'Antecedência mínima de uma hora. Reservas até 60 dias à frente.';
       if (data.role !== 'staff' && loadedSettings && $('#settings-bar').dataset.state !== 'dirty' && !saveButton.disabled && $('#settings-bar').dataset.state !== 'error') {
@@ -263,6 +308,11 @@
       message.textContent = '';
     } catch (err) {
       if (current === sequence) {
+        if (denied(err)) {
+          document.querySelectorAll('[data-owner-only]').forEach(el => { el.hidden = true; });
+          clearStaff(staff ? accessEnded : 'Não foi possível acessar esta agenda. Confira seu acesso em Meus sites.');
+          return;
+        }
         list.replaceChildren(node('p', 'Não foi possível carregar as reservas. Use Atualizar para tentar novamente.'));
         count.textContent = '—'; showError(err);
       }
@@ -270,36 +320,183 @@
       if (current === sequence) list.removeAttribute('aria-busy');
     }
   }
-  function renderTeam(data) {
-    const list = $('#team-list'); list.replaceChildren();
-    if (data.role === 'staff') return;
-    const professionals = data.settings.professionals || [];
-    if (!professionals.length) list.append(node('p', 'Ainda não há profissionais cadastrados. A agenda funciona com um atendimento de cada vez.'));
-    for (const p of professionals) {
-      const card = node('article'); card.className = 'team-card';
-      card.append(node('h3', p.name), node('p', p.active ? 'Recebendo reservas' : 'Pausado'));
-      const membership = (data.members || []).find(m => m.professionalId === p.id);
-      card.append(node('p', membership ? 'Acesso: ' + membership.email : 'Sem acesso individual'));
-      function action(label, handler) { const button = node('button', label); button.type = 'button'; button.className = 'subtle-button'; button.addEventListener('click', async () => { button.disabled = true; try { if (await handler() !== false) await load(); } catch (err) { showError(err); } finally { button.disabled = false; } }); card.append(button); }
-      action(p.active ? 'Pausar profissional' : 'Reativar', () => call('updateProfessional', { professionalId: p.id, name: p.name, active: !p.active }));
-      action('Renomear', async () => { const name = prompt('Nome público do profissional:', p.name); if (name === null) return false; await call('updateProfessional', { professionalId: p.id, name, active: p.active }); });
-      if (p.active) {
-        const label = node('label', 'E-mail da conta do funcionário'); const email = node('input'); email.type = 'email'; email.maxLength = 254; email.placeholder = 'nome@exemplo.com'; label.append(email); card.append(label);
-        action('Liberar acesso', async () => { if (!email.value || !email.reportValidity()) return false; await call('grantMember', { professionalId: p.id, email: email.value }); });
+  function teamNotice(target, text, error = false) {
+    target.textContent = text;
+    target.classList.toggle('team-error', error);
+  }
+  function teamError(err) {
+    return err.code === 'functions/internal' ? 'Não foi possível concluir. Tente novamente.' : err.message || 'Tente novamente.';
+  }
+  function inviteButton(name, feedback) {
+    const copy = node('button', 'Copiar instruções de acesso');
+    copy.type = 'button';
+    copy.className = 'subtle-button';
+    copy.addEventListener('click', async () => {
+      const text = [
+        'Olá, ' + name + '! Você pode acompanhar seus horários em ' + $('#business-name').textContent + ' pelo AgendaFácil.',
+        '1. Acesse ' + location.origin + '/ e entre na sua conta ou crie uma e confirme seu e-mail.',
+        '2. Informe ao responsável apenas o e-mail da conta para liberar seu acesso.',
+        '3. Depois da liberação, abra o painel em ' + location.origin + '/painel.html e toque em “Ver minhas reservas”.',
+        'Você não precisa contratar uma assinatura para acessar a agenda da equipe.'
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        teamNotice(feedback, 'Instruções copiadas. Cole na conversa com o profissional.');
+      } catch {
+        teamNotice(feedback, 'Copie as instruções abaixo.');
+        const box = node('textarea');
+        box.readOnly = true;
+        box.value = text;
+        box.setAttribute('aria-label', 'Instruções de acesso');
+        feedback.append(box);
+        box.select();
       }
-      if (membership) action('Remover acesso', async () => { if (!confirm('Remover o acesso desta conta? As reservas serão preservadas.')) return false; await call('revokeMember', { professionalId: p.id }); });
-      list.append(card);
+    });
+    return copy;
+  }
+  function renderTeam(data, focusId, notice) {
+    const container = $('#team-list');
+    container.replaceChildren();
+    if (data.role === 'staff') return;
+    if (!focusId || typeof focusId !== 'string') teamNotice($('#team-status'), '');
+    const professionals = data.settings.professionals || [];
+    if (!professionals.length) container.append(node('p', 'Ainda não há profissionais cadastrados. A agenda funciona com um atendimento de cada vez.'));
+    for (const p of professionals) {
+      const membership = (data.members || []).find(m => m.professionalId === p.id);
+      const card = node('details');
+      card.className = 'team-card setting-group';
+      const summary = node('summary');
+      const state = node('span', !p.active ? 'Pausado' : membership ? 'Acesso liberado' : 'Sem acesso individual');
+      state.className = !p.active ? 'paused' : membership ? 'linked' : 'unlinked';
+      summary.append(node('strong', p.name), state);
+      const controls = node('div');
+      controls.className = 'team-controls';
+      const feedback = node('p');
+      feedback.className = 'team-feedback';
+      feedback.setAttribute('role', 'status');
+      card.append(summary, controls);
+      controls.append(node('p', p.active ? 'Recebendo reservas' : 'Novas reservas e acesso suspensos.'));
+      if (membership) controls.append(node('p', 'Conta vinculada: ' + membership.email));
+      function action(label, fn) {
+        const button = node('button', label);
+        button.type = 'button';
+        button.className = 'subtle-button';
+        button.onclick = async () => {
+          const buttons = controls.querySelectorAll('button');
+          buttons.forEach(b => { b.disabled = true; });
+          try {
+            const success = await fn();
+            if (success) await load(p.id, success);
+          } catch (err) { teamNotice(feedback, teamError(err), true); }
+          finally { buttons.forEach(b => { b.disabled = false; }); }
+        };
+        controls.append(button);
+        return button;
+      }
+      if (p.active) {
+        const form = node('form');
+        form.noValidate = true;
+        const label = node('label', membership ? 'E-mail da nova conta' : 'E-mail da conta do funcionário');
+        const email = node('input');
+        email.type = 'email'; email.maxLength = 254; email.required = true;
+        email.placeholder = 'nome@exemplo.com'; email.autocomplete = 'off';
+        email.id = 'team-email-' + p.id;
+        feedback.id = 'team-response-' + p.id;
+        email.setAttribute('aria-describedby', feedback.id);
+        email.oninput = () => { email.removeAttribute('aria-invalid'); teamNotice(feedback, ''); };
+        label.append(email);
+        const submit = node('button', membership ? 'Confirmar substituição' : 'Liberar acesso');
+        submit.type = 'submit'; submit.className = 'primary-button';
+        form.append(label, submit);
+        form.hidden = !!membership;
+        if (membership) {
+          const swap = node('button', 'Substituir conta');
+          swap.type = 'button'; swap.className = 'subtle-button';
+          swap.onclick = () => {
+            form.hidden = !form.hidden;
+            swap.textContent = form.hidden ? 'Substituir conta' : 'Voltar';
+            teamNotice(feedback, '');
+            if (!form.hidden) email.focus();
+          };
+          controls.append(swap);
+        }
+        controls.append(form);
+        form.onsubmit = async event => {
+          event.preventDefault();
+          if (submit.disabled) return;
+          const value = email.value.trim().toLowerCase();
+          if (!value || !email.validity.valid || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
+            teamNotice(feedback, 'Informe um e-mail válido para liberar o acesso.', true);
+            email.setAttribute('aria-invalid', 'true');
+            email.focus(); return;
+          }
+          if (membership && membership.email.toLowerCase() === value) return teamNotice(feedback, 'Esta conta já tem acesso.');
+          if (membership && !confirm('Substituir o acesso de ' + p.name + '?\n' + membership.email + ' perderá o acesso. ' + value + ' poderá consultar e cancelar as reservas deste profissional. As reservas serão mantidas.')) return;
+          const buttons = controls.querySelectorAll('button');
+          buttons.forEach(b => { b.disabled = true; });
+          email.disabled = true;
+          try {
+            await call('grantMember', { professionalId: p.id, email: value, replaceEmail: membership?.email || null });
+            await load(p.id, 'Acesso liberado para ' + value + '.');
+          } catch (err) {
+            teamNotice(feedback, teamError(err), true);
+          } finally {
+            email.disabled = false;
+            buttons.forEach(b => { b.disabled = false; });
+          }
+        };
+      }
+      controls.append(feedback);
+      if (p.active) controls.append(inviteButton(p.name, feedback));
+      action(p.active ? 'Pausar profissional' : 'Reativar', async () => {
+        await call('updateProfessional', { professionalId: p.id, name: p.name, active: !p.active });
+        return p.active ? 'Profissional pausado. Reservas mantidas.' : 'Profissional reativado.';
+      });
+      action('Renomear', async () => {
+        const name = prompt('Nome público do profissional:', p.name);
+        if (name === null) return;
+        await call('updateProfessional', { professionalId: p.id, name, active: p.active });
+        return 'Nome atualizado.';
+      });
+      if (membership) action('Remover acesso', async () => {
+        if (!confirm('Remover o acesso de ' + membership.email + '? As reservas serão preservadas.')) return;
+        await call('revokeMember', { professionalId: p.id, expectedEmail: membership.email });
+        return 'Acesso removido. Reservas mantidas.';
+      }).classList.add('remove-access');
+      container.append(card);
+      if (p.id === focusId) {
+        card.open = true;
+        teamNotice(feedback, notice);
+        summary.focus({ preventScroll: true });
+        card.scrollIntoView?.({ block: 'start' });
+      }
     }
   }
   $('#professional-form').addEventListener('submit', async event => {
-    event.preventDefault(); const button = event.submitter || $('#professional-form button'); button.disabled = true;
-    try { await call('addProfessional', { name: $('#professional-name').value }); $('#professional-name').value = ''; await load(); } catch (err) { showError(err); } finally { button.disabled = false; }
+    event.preventDefault();
+    const button = $('#professional-form button');
+    if (button.disabled) return;
+    button.disabled = true;
+    const status = $('#team-status');
+    teamNotice(status, 'Cadastrando…');
+    try {
+      const result = await call('addProfessional', { name: $('#professional-name').value });
+      $('#professional-name').value = '';
+      teamNotice(status, 'Profissional cadastrado.');
+      await load(result.professionalId, 'Cadastro concluído. Agora você pode liberar o acesso.');
+    } catch (err) { teamNotice(status, teamError(err), true); }
+    finally { button.disabled = false; }
   });
   if (!siteId || !/^[A-Za-z0-9]{10,40}$/.test(siteId)) { message.textContent = 'Abra a agenda pelo painel de sites.'; return; }
   await AF.requireUser();
   date.value = agendaDay.format(new Date());
   $('#special-date').min = date.value;
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && staff) clearStaff('Atualize para consultar sua agenda.');
+    if (!document.hidden && (staff || !loadedSettings || !$('#equipe details[open]'))) load();
+  });
+  window.addEventListener('pagehide', () => { if (staff) clearStaff('Atualize para consultar sua agenda.'); });
+  window.addEventListener('pageshow', event => { if (event.persisted && staff) load(); });
   let requestedDate = date.value;
   function dateChanged() {
     if (date.value === requestedDate) return;
@@ -308,7 +505,7 @@
   }
   date.addEventListener('input', dateChanged);
   date.addEventListener('change', dateChanged);
-  $('#refresh-bookings').addEventListener('click', load);
+  $('#refresh-bookings').addEventListener('click', () => load());
   $('#add-service').addEventListener('click', () => {
     if (services.children.length >= 12) return feedback('error', 'Máximo de 12 serviços.');
     const row = serviceRow();

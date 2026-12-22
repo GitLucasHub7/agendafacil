@@ -79,3 +79,28 @@
   .group-content .section-heading{flex-wrap:wrap}
   .regular-hours input{padding:4px}
 }
+
+/* Equipe e acessos */
+#equipe .team-card summary{-webkit-tap-highlight-color:transparent}
+#equipe .team-card{padding:0 16px;margin:10px 0;scroll-margin-top:12px}
+.team-card summary strong,.team-card summary span{overflow-wrap:anywhere;min-width:0}
+.team-card summary .linked{color:#326423}
+.team-card summary .unlinked{color:#79501a}
+.team-card summary .paused{color:#765046}
+.team-controls{display:flex;flex-direction:column;gap:10px;max-width:550px;padding-bottom:16px}
+.team-controls p{margin:0;line-height:1.45;font-size:14px}
+.team-controls form{display:grid;gap:10px;min-width:0}
+.team-controls label{margin:0;font-size:14px;line-height:1.5;max-width:none}
+#equipe input,#equipe textarea{font-size:16px;min-width:0;box-sizing:border-box;width:100%}
+#equipe input[aria-invalid=true]{border-color:#9d3429}
+#equipe button{margin:0;min-height:46px;white-space:normal;justify-content:center;text-align:center}
+.team-feedback{font-weight:600;font-size:14px;color:#315829;overflow-wrap:anywhere}
+.team-feedback:empty{display:none}
+.team-feedback textarea{display:block;min-height:155px;margin-top:8px}
+.team-feedback.team-error,.team-controls .remove-access{color:#932f22}
+.team-controls .remove-access{background:#fcf3ed}
+#team-list button:disabled{opacity:.65}
+@media(min-width:760px){
+  .team-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .team-controls p,.team-controls form,.team-controls button:first-of-type,.team-controls .remove-access{grid-column:1/-1}
+}

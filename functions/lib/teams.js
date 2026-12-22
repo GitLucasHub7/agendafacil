@@ -14,14 +14,14 @@ function makeTeams({ db, getUserByEmail, now = () => Date.now() }) {
     const config = await read(configRef(siteId));
     const professional = config.data()?.professionals?.find(p => p.id === member.data()?.professionalId && p.active);
     if (!auth.token?.email_verified || !member.exists || member.data().ownerUid !== site.data().ownerUid || !professional) fail('not-found', 'Site não encontrado.');
-    return { site: site.data(), owner: false, professionalId: professional.id };
+    return { site: site.data(), owner: false, professionalId: professional.id, professionalName: professional.name };
   }
   async function myTeams(auth) {
     if (!auth.token?.email_verified) return { teams: [] };
     const rows = await db.collection('teamMembers').where('uid', '==', auth.uid).get();
     const teams = [];
     for (const row of rows.docs) {
-      try { const a = await access(row.data().siteId, auth); teams.push({ siteId: row.data().siteId, name: a.site.name }); }
+      try { const a = await access(row.data().siteId, auth); teams.push({ siteId: row.data().siteId, name: a.site.name, professionalName: a.professionalName }); }
       catch (err) { if (err.code !== 'not-found') throw err; }
     }
     return { teams };
@@ -43,9 +43,11 @@ function makeTeams({ db, getUserByEmail, now = () => Date.now() }) {
       if (!snap.exists) fail('failed-precondition', 'Salve os serviços e a disponibilidade antes de cadastrar a equipe.');
       const professionals = [...(snap.data().professionals || [])];
       const index = professionals.findIndex(p => p.id === body.professionalId);
+      let addedId;
       if (body.action === 'addProfessional') {
         if (professionals.length >= 12) fail('resource-exhausted', 'Limite de 12 profissionais, incluindo os pausados. Reative ou renomeie um cadastro existente.');
-        professionals.push({ id: crypto.randomUUID(), name: validName(body.name), active: true });
+        addedId = crypto.randomUUID();
+        professionals.push({ id: addedId, name: validName(body.name), active: true });
         tx.update(configRef(siteId), { professionals, updatedAtMs: now() });
       } else if (body.action === 'updateProfessional') {
         if (index < 0 || typeof body.active !== 'boolean') fail('invalid-argument', 'Profissional inválido.');
@@ -54,14 +56,28 @@ function makeTeams({ db, getUserByEmail, now = () => Date.now() }) {
       } else if (body.action === 'grantMember') {
         if (index < 0 || !professionals[index].active) fail('invalid-argument', 'Selecione um profissional ativo.');
         const members = await tx.get(db.collection('teamMembers').where('siteId', '==', siteId));
-        for (const row of members.docs) if (row.data().professionalId === body.professionalId && row.data().uid !== user.uid) tx.delete(db.collection('teamMembers').doc(row.id));
+        const existing = members.docs.find(row => row.data().professionalId === body.professionalId);
+        const linked = members.docs.find(row => row.data().uid === user.uid);
+        if (linked && linked.data().professionalId !== body.professionalId) {
+          fail('failed-precondition', 'Esta conta já está ligada a outro profissional. Remova o acesso anterior antes de continuar.');
+        }
+        if (existing?.data().uid !== user.uid) {
+          if ((existing?.data().email ?? null) !== (body.replaceEmail ?? null)) {
+            fail('aborted', 'O acesso mudou. Atualize a agenda e confira a conta antes de substituir.');
+          }
+          if (existing) tx.delete(db.collection('teamMembers').doc(existing.id));
+        }
         tx.set(memberRef(siteId, user.uid), { siteId, ownerUid: auth.uid, uid: user.uid, professionalId: body.professionalId, email: user.email, updatedAtMs: now() });
       } else if (body.action === 'revokeMember') {
         if (index < 0) fail('invalid-argument', 'Profissional inválido.');
         const members = await tx.get(db.collection('teamMembers').where('siteId', '==', siteId));
-        for (const row of members.docs) if (row.data().professionalId === body.professionalId) tx.delete(db.collection('teamMembers').doc(row.id));
+        for (const row of members.docs) {
+          if (row.data().professionalId !== body.professionalId) continue;
+          if (body.expectedEmail !== undefined && row.data().email !== body.expectedEmail) fail('aborted', 'O acesso mudou. Atualize a agenda antes de remover.');
+          tx.delete(db.collection('teamMembers').doc(row.id));
+        }
       } else fail('invalid-argument', 'Ação inválida.');
-      return { saved: true };
+      return addedId ? { saved: true, professionalId: addedId } : { saved: true };
     });
   }
   return { access, myTeams, manage };

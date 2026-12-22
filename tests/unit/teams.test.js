@@ -73,7 +73,11 @@ test('contas não verificadas, desativadas e vínculos de outro dono são recusa
 test('troca de funcionário revoga vínculo anterior; pausar preserva histórico e bloqueia acesso', async () => {
   const w = setup(); const id = await w.add('Ana'); await w.create(id);
   await w.manage('alice', 'grantMember', { professionalId: id, email: 'ana@example.com' });
-  await w.manage('alice', 'grantMember', { professionalId: id, email: 'nova@example.com' });
+  await assert.rejects(w.manage('alice', 'grantMember', { professionalId: id, email: 'nova@example.com' }), { code: 'aborted' });
+  assert.equal((await w.manage('ana', 'checkAccess')).professionalId, id);
+  await w.manage('alice', 'grantMember', { professionalId: id, email: 'nova@example.com', replaceEmail: 'ana@example.com' });
+  await assert.rejects(w.manage('alice', 'revokeMember', { professionalId: id, expectedEmail: 'ana@example.com' }), { code: 'aborted' });
+  await assert.rejects(w.manage('ana', 'checkAccess'), { code: 'not-found' });
   await assert.rejects(w.manage('ana', 'list'), e => e.code === 'not-found');
   assert.equal((await w.manage('nova', 'list')).bookings.length, 1);
   await w.manage('alice', 'updateProfessional', { professionalId: id, name: 'Ana', active: false });
@@ -92,4 +96,16 @@ test('cancelamento concorrente com revogação revalida o vínculo antes de grav
   });
   await assert.rejects(w.manage('ana', 'cancel', { bookingId: booking.bookingId }), e => e.code === 'not-found');
   assert.equal(w.db._store.get('bookings/' + booking.bookingId).status, 'confirmed');
+});
+
+test('uma conta não é transferida para outro profissional por engano', async () => {
+  const w = setup();
+  const a = await w.add('Ana');
+  const b = await w.add('Bia');
+  await w.manage('alice', 'grantMember', { professionalId: a, email: 'ana@example.com' });
+  await assert.rejects(w.manage('alice', 'grantMember', { professionalId: b, email: 'ana@example.com' }), { code: 'failed-precondition' });
+  assert.deepEqual(await w.manage('ana', 'checkAccess'), { professionalId: a });
+  assert.equal((await w.manage('ana', 'myTeams')).teams[0].professionalName, 'Ana');
+  await w.manage('alice', 'revokeMember', { professionalId: a, expectedEmail: 'ana@example.com' });
+  await assert.rejects(w.manage('ana', 'checkAccess'), { code: 'not-found' });
 });

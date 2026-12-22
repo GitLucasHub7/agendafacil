@@ -294,3 +294,29 @@ test('agenda móvel: uma folga digitada é incluída ao salvar e mantida depois 
     assert.equal(attempt.hours.previous.start, '08:00');
   }
 });
+
+test('agenda de funcionário limpa reservas em segundo plano e revalida ao voltar', async t => {
+  let revoked = false;
+  const manageBookings = async () => {
+    if (revoked) throw Object.assign(Error('Site não encontrado.'), { code: 'functions/not-found' });
+    return { role: 'staff', professionalId: 'p1', professionalName: 'Marina', siteName: 'Barbearia Demo',
+      settings: { enabled: true }, bookings: [{ name: 'Cliente fictício', time: '14:00', status: 'confirmed' }] };
+  };
+  const p = await loadPage('agenda.html', { url: 'http://localhost/agenda.html?site=site1234567890', config,
+    scripts: ['firebase-config.js', 'auth-shared.js', 'agenda.js'], state: { user: { uid: 'marina' }, callables: { manageBookings } } });
+  t.after(() => p.w.close());
+  await p.tick(40);
+  const appointment = () => p.doc.querySelector('.appointment');
+  const visibility = hidden => {
+    Object.defineProperty(p.doc, 'hidden', { configurable: true, value: hidden });
+    p.doc.dispatchEvent(new p.w.Event('visibilitychange'));
+  };
+  assert.ok(appointment());
+  visibility(true);
+  assert.equal(appointment(), null);
+  revoked = true;
+  visibility(false);
+  await p.tick(40);
+  assert.equal(appointment(), null);
+  assert.match(p.doc.querySelector('#appointments').textContent, /encerrado ou pausado/);
+});

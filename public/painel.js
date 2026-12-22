@@ -267,13 +267,27 @@
     }
   }
 
+  let teamsPending = !spark;
+  function arrangeTeams() {
+    const section = $('#my-teams');
+    const onlyStaff = loaded.sites && !sites.length && !!section.querySelector('a');
+    $('#plan-notice').hidden = onlyStaff || (!sites.length && (teamsPending || !loaded.sites));
+    $('#empty-state').hidden = teamsPending || !loaded.sites || !!sites.length || onlyStaff;
+    const top = $('.panel-top');
+    top.querySelector('h1').hidden = onlyStaff;
+    top.classList.toggle('staff-secondary', onlyStaff);
+    $('#new-site').textContent = onlyStaff ? 'Criar meu próprio site' : '+ Novo site';
+    if (onlyStaff) top.before(section);
+    else $('#empty-state').after(section);
+  }
+
   function render() {
     if (!(loaded.sites && loaded.subs)) return;
     $("#loading-state").hidden = true;
     list.replaceChildren();
     const sorted = [...sites].sort((a, b) => (b.data.updatedAt ? b.data.updatedAt.toMillis() : 0) - (a.data.updatedAt ? a.data.updatedAt.toMillis() : 0));
     for (const s of sorted) list.append(card(s.id, s.data));
-    $("#empty-state").hidden = sorted.length > 0;
+    arrangeTeams();
   }
 
   if (!AF.ready) {
@@ -328,8 +342,21 @@
     AF.functions.httpsCallable('manageBookings')({ action: 'myTeams' }).then(result => {
       const teams = result.data.teams || [];
       $('#my-teams').hidden = !teams.length;
-      for (const team of teams) $('#my-team-links').append(el('a', { class: 'btn secondary', href: 'agenda.html?site=' + encodeURIComponent(team.siteId), text: team.name + ' · Minha agenda' }));
-    }).catch(() => { $('#my-teams').hidden = false; $('#my-team-links').textContent = 'Não foi possível carregar suas equipes. Recarregue a página para tentar novamente.'; });
+      for (const team of teams) {
+        const card = el('article', { class: 'team-link-card' });
+        card.append(el('h3', { text: team.name }));
+        if (team.professionalName) card.append(el('p', { text: 'Profissional: ' + team.professionalName }));
+        card.append(el('a', { class: 'btn', href: 'agenda.html?site=' + encodeURIComponent(team.siteId),
+          text: 'Ver minhas reservas', 'aria-label': 'Ver minhas reservas em ' + team.name }));
+        $('#my-team-links').append(card);
+      }
+    }).catch(() => {
+      $('#my-teams').hidden = false;
+      $('#my-team-links').textContent = 'Não foi possível carregar suas equipes. Recarregue a página para tentar novamente.';
+    }).finally(() => {
+      teamsPending = false;
+      arrangeTeams();
+    });
   }
   // Consultas restritas ao dono (as regras do Firestore exigem ownerUid == uid).
   AF.db.collection("sites").where("ownerUid", "==", user.uid).onSnapshot((snap) => { sites = snap.docs.map((d) => ({ id: d.id, data: d.data() })); loaded.sites = true; render(); }, onError);

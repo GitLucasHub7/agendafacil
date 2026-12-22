@@ -5,7 +5,7 @@
   <header class="panel-header agenda-header"><a href="painel.html" class="app-brand" aria-label="AgendaFácil, meus sites"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a><a class="back-link" href="painel.html">← Meus sites</a></header>
   <main class="agenda-shell">
     <div class="agenda-hero"><div><p class="eyebrow">SEU NEGÓCIO, NO SEU RITMO</p><h1 id="agenda-title">Agenda e serviços</h1><p class="agenda-subtitle" id="business-name">Organize os horários. Cuide de quem chega.</p></div><span class="agenda-state" id="agenda-state">Carregando agenda</span></div>
-    <nav class="agenda-nav" aria-label="Nesta página"><a href="#reservas">Reservas</a><a href="#configuracoes" data-owner-only>Serviços e disponibilidade</a><a href="#equipe" data-owner-only>Equipe e acessos</a></nav>
+    <nav class="agenda-nav" aria-label="Nesta página"><a href="#reservas">Reservas</a><a href="#configuracoes" data-owner-only hidden>Serviços e disponibilidade</a><a href="#equipe" data-owner-only hidden>Equipe e acessos</a></nav>
     <p id="agenda-message" class="agenda-notice" role="status" aria-live="polite">Carregando…</p>
     <div class="agenda-layout">
       <section class="agenda-card reservations-card" id="reservas" aria-labelledby="appointments-title">
@@ -14,9 +14,9 @@
         <div id="appointments"></div>
         <p class="card-footnote">Horários de Brasília · Um atendimento por profissional de cada vez</p>
       </section>
-      <aside class="agenda-aside" data-owner-only><div class="agenda-tip"><span class="tip-icon" aria-hidden="true">✦</span><h2>Uma agenda bem cuidada<br>faz o dia render.</h2><p>Cadastre seus serviços, escolha os dias e abra a agenda para seus clientes.</p><a href="#configuracoes">Organizar minha agenda ↓</a></div><p>Precisa de uma mão?<br><a href="/suporte.html">Fale com o suporte</a></p></aside>
+      <aside class="agenda-aside" data-owner-only hidden><div class="agenda-tip"><span class="tip-icon" aria-hidden="true">✦</span><h2>Uma agenda bem cuidada<br>faz o dia render.</h2><p>Cadastre seus serviços, escolha os dias e abra a agenda para seus clientes.</p><a href="#configuracoes">Organizar minha agenda ↓</a></div><p>Precisa de uma mão?<br><a href="/suporte.html">Fale com o suporte</a></p></aside>
     </div>
-    <section class="agenda-card settings-card" id="configuracoes" data-owner-only aria-labelledby="settings-title">
+    <section class="agenda-card settings-card" id="configuracoes" data-owner-only hidden aria-labelledby="settings-title">
       <div class="card-heading"><div><p class="eyebrow">DO SEU JEITO</p><h2 id="settings-title">Serviços e disponibilidade</h2><p class="section-description">Tudo o que seus clientes precisam para escolher o melhor horário.</p></div></div>
       <form id="settings-form">
         <label class="availability-toggle"><span><strong>Receber agendamentos online</strong><small>Ative e salve para receber reservas no site publicado.</small></span><input id="booking-enabled" type="checkbox" role="switch"></label>
@@ -77,12 +77,13 @@
         </div>
       </form>
     </section>
-    <section class="agenda-card settings-card" id="equipe" data-owner-only aria-labelledby="team-title">
+    <section class="agenda-card settings-card" id="equipe" data-owner-only hidden aria-labelledby="team-title">
       <p class="eyebrow">CADA PESSOA, SEU ESPAÇO</p><h2 id="team-title">Equipe e acessos</h2>
       <p class="section-description">Cadastre quem atende para o cliente escolher no site. Cada profissional recebe reservas em seus próprios horários. Todos usam os dias, serviços e horários do estabelecimento.</p>
       <form id="professional-form" class="team-add"><label>Nome público<input id="professional-name" minlength="2" maxlength="60" required placeholder="Ex.: Marina"></label><button class="primary-button" type="submit">+ Adicionar profissional</button></form>
+      <p id="team-status" class="team-feedback" role="status"></p>
       <div id="team-list"></div>
-      <p class="field-hint">Para dar acesso individual, o funcionário deve criar uma conta no AgendaFácil e confirmar o e-mail. Depois, informe esse e-mail no cadastro dele. Ele verá a equipe em “Meus sites” e poderá consultar e cancelar somente suas reservas. Não recebe acesso ao site, às configurações ou aos pagamentos. Não enviamos convite por e-mail.</p>
+      <p class="field-hint">Para dar acesso individual, o funcionário deve criar uma conta no AgendaFácil e confirmar o e-mail. Depois, informe esse e-mail no cadastro dele. Ele verá “Minhas agendas” no painel e poderá consultar e cancelar somente suas reservas. Não recebe acesso ao site, às configurações ou aos pagamentos. Não enviamos convite por e-mail.</p>
       <p class="field-hint">Pausar um profissional bloqueia novas reservas e seu acesso, mas preserva os agendamentos existentes. Reservas antigas sem profissional continuam com o dono e bloqueiam o horário para toda a equipe até serem canceladas. Avise os clientes diretamente quando necessário.</p>
     </section>
     <footer class="agenda-footer"><span>AgendaFácil · Mais tempo para o seu negócio.</span><a href="/suporte.html">Ajuda e suporte</a></footer>
