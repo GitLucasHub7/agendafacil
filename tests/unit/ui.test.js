@@ -190,6 +190,16 @@ test("painel: estado real da assinatura em cada site, isolado por usuário", asy
   assert.doesNotMatch(panel.doc.body.textContent, /De Outra Pessoa/);
   assert.match(cardOf(panel, "Site Ativo").textContent, /Assinatura ativa/);
   assert.match(cardOf(panel, "Site Ativo").textContent, /Renovação automática/);
+  const activeCard = cardOf(panel, "Site Ativo");
+  assert.deepEqual([...activeCard.querySelectorAll(".site-primary a")].map(a => [a.textContent, a.getAttribute("href")]), [
+    ["Ver reservas", "agenda.html?site=S1aaaaaaaaaa"],
+    ["Editar site", "editor.html?site=S1aaaaaaaaaa"],
+  ]);
+  const management = activeCard.querySelector("details.site-management");
+  assert.equal(management.open, false);
+  assert.equal(management.querySelector("summary").textContent, "Gerenciar assinatura");
+  assert.equal(management.querySelector("button").textContent, "Cancelar assinatura");
+  assert.equal(activeCard.querySelector(".site-next-step a").textContent, "Configurar agenda");
   assert.equal(cardOf(panel, 'Site Ativo').querySelector('.site-next-step a').getAttribute('href'), 'agenda.html?site=S1aaaaaaaaaa#configuracoes');
   assert.match(cardOf(panel, 'Site Ativo').querySelector('.site-next-step').textContent, /Receber agendamentos online/);
   assert.equal(cardOf(panel, 'Site Pendente').querySelector('.site-next-step'), null);

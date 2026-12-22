@@ -79,11 +79,11 @@
 
   const setupCache = new Map();
   function onboarding(id, publicUrl, paid) {
-    const section = el('section',{class:'site-next-step','aria-label':'Preparar seu atendimento'});
-    const title = el('strong',{text:'Seu site está no ar. Prepare sua agenda.'});
+    const section = el('details',{class:'site-next-step','aria-label':'Preparar seu atendimento'});
+    const title = el('summary',{text:'Conferindo a agenda…'});
     const steps = el('ul',{class:'setup-list','aria-live':'polite'});
     const hint = el('p',{text:'Para abrir a agenda, ative Receber agendamentos online e salve.'});
-    const link = el('a',{class:'btn secondary',href:'agenda.html?site='+encodeURIComponent(id)+'#configuracoes',text:'Revisar e abrir agenda'});
+    const link = el('a',{class:'btn secondary',href:'agenda.html?site='+encodeURIComponent(id)+'#configuracoes',text:'Configurar agenda'});
     const key = 'af-share:'+publicUrl;
     const check = el('input',{type:'checkbox'});
     try { check.checked = localStorage.getItem(key)==='yes'; } catch {}
@@ -92,7 +92,7 @@
     function row(yes,text) {
       steps.append(el('li',{class:yes?'ready':'todo',text:(yes?'✓ ':'Pendente · ')+text}));
     }
-    const refresh=button('Conferir agenda',()=>load(true),true);
+    const refresh=button('Atualizar situação',()=>load(true),true);
     async function load(force=false) {
       refresh.disabled=true;
       steps.replaceChildren();
@@ -107,12 +107,14 @@
         row(data.contact,'Telefone de contato');
         row(data.enabled,'Reservas ativadas');
         const ready=data.enabled && data.services && data.days && data.contact;
+        section.open=!ready;
         title.textContent=ready?'Sua agenda está aberta':'Seu site está no ar. Confira a agenda.';
         hint.textContent=ready?'Confira os horários no site antes de divulgar o link.':'Revise os itens pendentes, ative Receber agendamentos online e salve.';
-        link.textContent=ready?'Revisar agenda':'Revisar e abrir agenda';
       } catch {
         setupCache.delete(id);
-        hint.textContent='Não foi possível conferir a agenda. Veja Receber agendamentos online em Agenda e serviços.';
+        section.open=true;
+        title.textContent='Confira a configuração da agenda';
+        hint.textContent='Não foi possível conferir a agenda. Veja Receber agendamentos online em Configurar agenda.';
       } finally { refresh.disabled=false; }
     }
     section.append(title,steps,hint,link,refresh,shared);
@@ -120,12 +122,18 @@
     return section;
   }
 
+  function primaryActions(id) {
+    const primary = el("div", { class: "site-actions site-primary" });
+    if (!spark) primary.append(el("a", { class: "btn", href: "agenda.html?site=" + encodeURIComponent(id), text: "Ver reservas" }));
+    return primary;
+  }
+
   function card(id, site) {
     if (site.testPublication) return testCard(id, site);
     const sub = site.subscriptionId ? subs.get(site.subscriptionId) : null;
     const info = describe(site, sub);
+    const primary = primaryActions(id);
     const actions = el("div", { class: "site-actions" });
-    if (!spark) actions.append(el('a', { class: 'btn secondary', href: `agenda.html?site=${encodeURIComponent(id)}`, text: 'Agenda e serviços' }));
     const edit = () => el("a", { class: "btn secondary", href: `editor.html?site=${encodeURIComponent(id)}`, text: "Continuar editando" });
 
     let publicUrl = null;
@@ -136,10 +144,10 @@
       actions.append(button("Copiar link", async () => {
         try { await navigator.clipboard.writeText(publicUrl); say("Link copiado."); } catch { say(publicUrl); }
       }, true));
-      actions.append(el("a", { class: "btn secondary", href: `editor.html?site=${encodeURIComponent(id)}`, text: site.publishedHash && site.publishedHash !== site.contentHash ? "Editar (há alterações não publicadas)" : "Editar site" }));
+      primary.append(el("a", { class: "btn secondary", href: `editor.html?site=${encodeURIComponent(id)}`, text: site.publishedHash && site.publishedHash !== site.contentHash ? "Editar (há alterações não publicadas)" : "Editar site" }));
     }
     if (info.kind === "draft") {
-      actions.append(edit());
+      if (!publicUrl) primary.append(edit());
       if (canPublishTest && !site.published && !site.subscriptionId && !site.slugClaim && site.paymentStatus === "unpaid") {
         const start = button("Publicar site de teste", () => runTestAction(id, "publish", start), true);
         start.disabled = testActionsInFlight.has(id);
@@ -148,30 +156,37 @@
       actions.append(button("Excluir rascunho", () => removeDraft(id, site), true));
     } else if (spark) {
       // Sem Cloud Functions não há como assinar, sincronizar ou cancelar: só mostramos o que funciona.
-      if (!site.published) actions.append(edit());
+      if (!site.published) primary.append(edit());
     } else {
     if (info.kind === "pending") {
       actions.append(button('Escolher pagamento', () => subscribe(id)));
-      actions.append(button("Já paguei — atualizar", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }, true), edit());
+      actions.append(button("Já paguei — atualizar", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }, true));
+      if (!publicUrl) primary.append(edit());
     }
     if (info.kind === "active" || info.kind === "past_due") {
-      actions.append(button("Cancelar assinatura", async () => {
+      const manage = el("details", { class: "site-management" }, [
+        el("summary", { text: "Gerenciar assinatura" }),
+      ]);
+      actions.append(manage);
+      manage.append(button("Cancelar assinatura", async () => {
         if (!window.confirm(`Cancelar a assinatura de "${site.name}"? O site continua no ar até o fim do período já pago.`)) return;
         await call("cancelSubscription", { siteId: id }, "Assinatura cancelada. O site continua no ar até o fim do período pago.");
       }, true));
     }
     if (info.kind === "suspended") {
-      actions.append(button("Atualizar status", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }), button("Assinar de novo", () => subscribe(id), true), edit());
+      actions.append(button("Atualizar status", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }), button("Assinar de novo", () => subscribe(id), true));
+      if (!publicUrl) primary.append(edit());
     }
     if (info.kind === "cancelled" || info.kind === "cancelled_active") {
       actions.append(button("Assinar de novo", () => subscribe(id)));
-      if (!site.published) actions.append(edit());
+      if (!site.published) primary.append(edit());
     }
     }
 
     return el("article", { class: "site-card" }, [
       el("span", { class: `badge ${info.css}`, text: info.label }),
       el("h2", { text: typeof site.name === "string" && site.name ? site.name : "Sem nome" }),
+      primary,
       el("small", { text: `${R.getSegment(site).label} · endereço /s/${site.published ? site.publishedSlug || site.slug || "" : R.slugify(site.name)}` }),
       publicUrl ? el("a", { class: "site-url", href: publicUrl, target: "_blank", rel: "noopener", text: publicUrl }) : el("small", { text: "Ainda não publicado." }),
       el("small", { text: info.note }),
@@ -202,6 +217,7 @@
     const test = site.testPublication;
     const active = !test.ended && site.published && test.expiresAtMs > Date.now();
     const expiry = new Date(test.expiresAtMs).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+    const primary = primaryActions(id);
     const actions = el("div", { class: "site-actions" });
     if (active) {
       const link = "/s/" + encodeURIComponent(test.slug);
@@ -210,9 +226,8 @@
         const url = location.origin + link;
         try { await navigator.clipboard.writeText(url); say("Link de teste copiado."); } catch { say(url); }
       }, true));
-      actions.append(el("a", { class: "btn secondary", href: "editor.html?site=" + encodeURIComponent(id), text: "Editar site de teste" }));
+      primary.append(el("a", { class: "btn secondary", href: "editor.html?site=" + encodeURIComponent(id), text: "Editar site de teste" }));
     }
-    if (!spark) actions.append(el("a", { class: "btn secondary", href: "agenda.html?site=" + encodeURIComponent(id), text: "Agenda e serviços" }));
     if (canPublishTest && active) {
       const stop = button("Encerrar teste", () => runTestAction(id, "stop", stop), true);
       stop.disabled = testActionsInFlight.has(id);
@@ -221,6 +236,7 @@
     return el("article", { class: "site-card" }, [
       el("span", { class: "badge" + (active ? " published" : ""), text: active ? "Site de teste · sem cobrança" : "Teste encerrado" }),
       el("h2", { text: site.name || "Sem nome" }),
+      primary,
       el("small", { text: active ? "Disponível até " + expiry + " (Brasília). Quem tiver o link pode abrir. Use só dados fictícios." : "Fora do ar. O histórico é mantido. Para testar novamente, crie outro rascunho." }),
       actions,
     ]);
