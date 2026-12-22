@@ -19,17 +19,36 @@
     <section class="agenda-card settings-card" id="configuracoes" data-owner-only aria-labelledby="settings-title">
       <div class="card-heading"><div><p class="eyebrow">DO SEU JEITO</p><h2 id="settings-title">Serviços e disponibilidade</h2><p class="section-description">Tudo o que seus clientes precisam para escolher o melhor horário.</p></div></div>
       <form id="settings-form">
+        <label class="availability-toggle"><span><strong>Receber agendamentos online</strong><small>Ative e salve para receber reservas no site publicado.</small></span><input id="booking-enabled" type="checkbox" role="switch"></label>
+        <details class="setting-group" id="group-services">
+          <summary><strong>Meus serviços</strong><span id="summary-services"></span></summary>
+          <div class="group-content">
+        <div class="settings-section"><div class="section-heading"><h3>Lista de serviços</h3><button type="button" id="add-service" class="subtle-button">+ Adicionar serviço</button></div><p class="section-description">Defina a duração e o preço. O pagamento do serviço é combinado diretamente com o cliente.</p><div id="services-editor"></div></div>
+          </div>
+        </details>
+        <details class="setting-group" id="group-hours">
+          <summary><strong>Dias e horários</strong><span id="summary-hours"></span></summary>
+          <div class="group-content">
+        <fieldset class="settings-section"><legend>Dias de atendimento</legend><p class="section-description">Marque os dias em que seu negócio abre.</p><div id="weekday-options" class="weekday-options"></div><p class="hours-note" id="business-hours"></p></fieldset>
+          <div class="regular-hours">
+            <label>Abertura<input type="time" id="regular-start" required></label>
+            <label>Fechamento<input type="time" id="regular-end" required></label>
+          </div>
+          <p class="field-hint">Alterações feitas aqui valem também no editor e no site publicado. As reservas existentes são mantidas.</p>
         <div class="settings-section slot-interval-setting"><label class="section-label" for="slot-interval">Oferecer horários a cada</label><select id="slot-interval" aria-describedby="slot-interval-help"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option></select><p id="slot-interval-help" class="section-description">Contamos a partir da abertura: se começa às 09h, a opção de 1 hora oferece 09h, 10h, 11h… A duração do serviço e as reservas existentes continuam bloqueando horários ocupados. Essa escolha vale para toda a equipe e não altera reservas já feitas. Clique em Salvar alterações para aplicar.</p></div>
-        <div class="settings-section"><label class="section-label" for="contact-phone">Telefone público do estabelecimento</label><p class="section-description">Esse número aparece no site para dúvidas, remarcações e cancelamentos. Use um contato comercial com DDD.</p><input id="contact-phone" type="tel" autocomplete="tel" maxlength="24" placeholder="(11) 99999-9999"><p class="field-hint">Obrigatório para abrir a agenda. Não envia mensagens automáticas.</p>
-          <label class="availability-toggle"><span><strong>Mostrar WhatsApp no meu site</strong><small>Visitantes poderão chamar o estabelecimento no telefone público cadastrado. Ative somente se esse número usa WhatsApp e clique em Salvar alterações.</small></span><input id="whatsapp-enabled" type="checkbox" role="switch"></label>
-        </div>
-        <div class="settings-section"><label class="section-label" for="public-address">Endereço no site <small>(opcional)</small></label><p id="public-address-help" class="section-description">Use o endereço comercial, com cidade e UF. Ele será visível a todos pelo botão “Como chegar”. Deixe vazio se não quiser mostrar.</p><input id="public-address" type="text" autocomplete="street-address" maxlength="180" aria-describedby="public-address-help" placeholder="Rua, número, bairro, cidade e UF"></div>
-        <label class="availability-toggle"><span><strong>Receber agendamentos online</strong><small>Para abrir a agenda, confira os dados abaixo, ative esta opção e clique em Salvar alterações. O site precisa estar publicado.</small></span><input id="booking-enabled" type="checkbox" role="switch"></label>
-        <div class="settings-section"><div class="section-heading"><h3>01 <span>Seus serviços</span></h3><button type="button" id="add-service" class="subtle-button">+ Adicionar serviço</button></div><p class="section-description">Defina a duração e o preço. O pagamento do serviço é combinado diretamente com o cliente.</p><div id="services-editor"></div></div>
-        <div class="availability-grid"><fieldset class="settings-section"><legend>02 · Dias de atendimento</legend><p class="section-description">Marque os dias em que seu negócio abre.</p><div id="weekday-options" class="weekday-options"></div><p class="hours-note" id="business-hours"></p></fieldset>
-        <div class="settings-section" id="days-off"><h3 class="section-label">03 · Dias de folga e feriados</h3><p class="section-description">Vai fechar em algum dia? Adicione a data abaixo para não receber novas reservas nesse dia, para toda a equipe.</p><label class="field-hint" for="day-off-date">Escolha a data</label><div class="day-off-picker"><input id="day-off-date" type="date" aria-describedby="day-off-status"><button id="add-day-off" class="subtle-button" type="button">+ Adicionar dia</button></div><p id="day-off-status" class="day-off-status" role="status" aria-live="polite"></p><ul id="days-off-list" class="days-off-list" aria-label="Dias sem atendimento"></ul><p id="days-off-empty" class="field-hint">Nenhuma folga adicionada. Valem os dias de atendimento selecionados.</p><p class="field-hint">Depois de adicionar ou remover datas, clique em <strong>Salvar alterações</strong>.</p><div class="day-off-note"><strong>Já tem cliente marcado nesse dia?</strong><p>A reserva continua na agenda. Combine a mudança com o cliente e cancele a reserva em “Reservas do dia”, se necessário.</p></div></div></div>
+          </div>
+        </details>
+        <details class="setting-group" id="group-off">
+          <summary><strong>Folgas e feriados</strong><span id="summary-off"></span></summary>
+          <div class="group-content">
+        <div class="settings-section" id="days-off"><h3 class="section-label">Bloquear uma data</h3><p class="section-description">Vai fechar em algum dia? Adicione a data abaixo para não receber novas reservas nesse dia, para toda a equipe.</p><label class="field-hint" for="day-off-date">Escolha a data</label><div class="day-off-picker"><input id="day-off-date" type="date" aria-describedby="day-off-status"><button id="add-day-off" class="subtle-button" type="button">+ Adicionar dia</button></div><p id="day-off-status" class="day-off-status" role="status" aria-live="polite"></p><ul id="days-off-list" class="days-off-list" aria-label="Dias sem atendimento"></ul><p id="days-off-empty" class="field-hint">Nenhuma folga adicionada. Valem os dias de atendimento selecionados.</p><p class="field-hint">A data escolhida também será incluída ao tocar em <strong>Salvar alterações</strong>.</p><div class="day-off-note"><strong>Já tem cliente marcado nesse dia?</strong><p>A reserva continua na agenda. Combine a mudança com o cliente e cancele a reserva em “Reservas do dia”, se necessário.</p></div></div>
+          </div>
+        </details>
+        <details class="setting-group" id="group-special">
+          <summary><strong>Horários especiais</strong><span id="summary-special"></span></summary>
+          <div class="group-content">
         <div class="settings-section special-hours" id="horarios-especiais">
-          <h3 class="section-label">04 · Horários especiais por data</h3>
+          <h3 class="section-label">Ajustar um dia específico</h3>
           <p class="section-description">Abra em um dia normalmente fechado ou mude o horário de uma data, sem alterar o resto da semana.</p>
           <div class="special-hours-fields">
             <label class="field-hint" for="special-date">Data<input id="special-date" type="date"></label>
@@ -41,7 +60,21 @@
           <ul id="special-hours-list" class="days-off-list" aria-label="Datas com horário especial"></ul>
           <p class="field-hint">Folgas e feriados têm prioridade. Reservas já feitas não são canceladas. Clique em <strong>Salvar alterações</strong> para publicar os horários.</p>
         </div>
-        <div class="save-bar"><p>Dias, serviços e horário de funcionamento são compartilhados. Cada profissional tem sua própria disponibilidade.</p><button type="submit" id="save-settings" class="primary-button">Salvar alterações <span aria-hidden="true">→</span></button></div>
+          </div>
+        </details>
+        <details class="setting-group" id="group-contact">
+          <summary><strong>Contato e endereço</strong><span id="summary-contact"></span></summary>
+          <div class="group-content">
+        <div class="settings-section"><label class="section-label" for="contact-phone">Telefone público do estabelecimento</label><p class="section-description">Esse número aparece no site para dúvidas, remarcações e cancelamentos. Use um contato comercial com DDD.</p><input id="contact-phone" type="tel" autocomplete="tel" maxlength="24" placeholder="(11) 99999-9999"><p class="field-hint">Obrigatório para abrir a agenda. Não envia mensagens automáticas.</p>
+          <label class="availability-toggle"><span><strong>Mostrar WhatsApp no meu site</strong><small>Visitantes poderão chamar o estabelecimento no telefone público cadastrado. Ative somente se esse número usa WhatsApp e clique em Salvar alterações.</small></span><input id="whatsapp-enabled" type="checkbox" role="switch"></label>
+        </div>
+        <div class="settings-section"><label class="section-label" for="public-address">Endereço no site <small>(opcional)</small></label><p id="public-address-help" class="section-description">Use o endereço comercial, com cidade e UF. Ele será visível a todos pelo botão “Como chegar”. Deixe vazio se não quiser mostrar.</p><input id="public-address" type="text" autocomplete="street-address" maxlength="180" aria-describedby="public-address-help" placeholder="Rua, número, bairro, cidade e UF"></div>
+          </div>
+        </details>
+        <div class="save-bar" id="settings-bar">
+          <p id="settings-feedback" role="status" aria-live="polite">As alterações valem para toda a equipe.</p>
+          <button type="submit" id="save-settings" class="primary-button" disabled>Salvar alterações</button>
+        </div>
       </form>
     </section>
     <section class="agenda-card settings-card" id="equipe" data-owner-only aria-labelledby="team-title">

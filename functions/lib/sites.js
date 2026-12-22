@@ -77,12 +77,18 @@ function makeSaveSite({ db, FieldValue, afterSave, now = () => Date.now() }) {
     }
 
     const siteId = parseSiteId(body.siteId);
-    const { ref, data } = await loadOwnedSite(db, siteId, uid);
-    // Site no ar: o conteúdo pode ser editado, mas o ENDEREÇO (slug) fica travado e as alterações só vão
-    // ao ar quando o dono pedir (publishChanges). Site fora do ar (rascunho/suspenso): o slug acompanha o nome.
-    const finalSlug = data.published && data.slug ? data.slug : slug;
     const hash = contentHash(clean);
-    await ref.update({ ...clean, slug: finalSlug, contentHash: hash, updatedAt: FieldValue.serverTimestamp() });
+    const ref = db.collection("sites").doc(siteId);
+    const { data, finalSlug } = await db.runTransaction(async tx => {
+      const data = (await tx.get(ref)).data();
+      if (data?.ownerUid !== uid) throw new HttpsError("not-found", "Site não encontrado.");
+      if (body.previousHours && (body.previousHours.start !== data.start || body.previousHours.end !== data.end)) {
+        throw new HttpsError("aborted", "Os horários mudaram na agenda. Reabra o editor antes de salvar.");
+      }
+      const finalSlug = data.published && data.slug ? data.slug : slug;
+      tx.update(ref, { ...clean, slug: finalSlug, contentHash: hash, updatedAt: FieldValue.serverTimestamp() });
+      return { data, finalSlug };
+    });
     // Site com assinatura vigente mas fora do ar (ex.: slug em conflito) pode voltar ao ar após a correção.
     if (data.subscriptionId && afterSave) {
       try {

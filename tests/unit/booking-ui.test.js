@@ -251,3 +251,46 @@ test('telefone sem DDD bloqueia a criação; correção aceita fixo, celular e +
   p.submit(); await p.tick();
   assert.equal(calls, 1);
 });
+
+test('agenda móvel: uma folga digitada é incluída ao salvar e mantida depois de falha', async t => {
+  const attempts = [];
+  const manageBookings = async b => {
+    if (b.action === 'list') return {
+      role: 'owner', siteName: 'Demo', start: '08:00', end: '18:00', bookings: [],
+      settings: { enabled: false, days: [1], blockedDates: [], services: [{ name: 'Corte', duration: 30, priceCents: 2000 }] }
+    };
+    attempts.push(b);
+    if (attempts.length === 1) throw new Error('Falha simulada');
+    return { saved: true, hoursSaved: true };
+  };
+  const p = await loadPage('agenda.html', {
+    url: 'http://localhost/agenda.html?site=site1234567890', config,
+    scripts: ['firebase-config.js', 'auth-shared.js', 'agenda.js'],
+    state: { user: { uid: 'alice' }, callables: { manageBookings } }
+  });
+  t.after(() => p.w.close());
+  await p.tick(40);
+  const get = id => p.doc.getElementById(id);
+  const submit = async () => {
+    get('settings-form').dispatchEvent(new p.w.Event('submit', { cancelable: true }));
+    await p.tick();
+  };
+  get('day-off-date').value = '2030-05-20';
+  get('regular-start').value = '08:25';
+  get('regular-end').value = '08:00';
+  await submit();
+  assert.equal(attempts.length, 0);
+  assert.equal(get('group-hours').open, true);
+  get('regular-end').value = '17:45';
+  await submit();
+  assert.equal(get('settings-bar').dataset.state, 'error');
+  assert.equal(get('save-settings').disabled, false);
+  await submit();
+  assert.equal(get('settings-bar').dataset.state, 'saved');
+  assert.equal(attempts.length, 2);
+  for (const attempt of attempts) {
+    assert.deepEqual(Array.from(attempt.settings.blockedDates), ['2030-05-20']);
+    assert.equal(attempt.hours.start, '08:25');
+    assert.equal(attempt.hours.previous.start, '08:00');
+  }
+});

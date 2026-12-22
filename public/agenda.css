@@ -49,3 +49,33 @@
  .special-hours-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
  .special-hours-fields label:first-child,.special-hours-fields>button{grid-column:1/-1}
 }
+
+/* Configuração da agenda */
+.setting-group{border-top:1px solid #dfe4da;min-width:0}
+.setting-group summary{cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:17px 2px;color:#303b28}
+.setting-group summary::-webkit-details-marker{display:none}
+.setting-group summary strong{font-size:16px}
+.setting-group summary span{font-size:13px;color:#526048}
+.setting-group summary:after{content:"";grid-area:1/2/3/3;width:9px;height:9px;border:solid #526048;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:7px}
+.setting-group[open] summary:after{transform:rotate(225deg)}
+.setting-group summary:focus-visible{outline:2px solid #435e33;outline-offset:2px}
+.group-content{padding:4px 0 20px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.group-content .settings-section{margin:0;padding:0;border:0}
+.regular-hours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.regular-hours label,.service-row label{min-width:0;font-size:13px;color:#404d36}
+#settings-form input:not([type=checkbox]),#settings-form select{min-width:0;width:100%;box-sizing:border-box;font-size:16px;scroll-margin:90px 0 130px}
+.regular-hours input{appearance:none;-webkit-appearance:none;margin-top:6px;padding:8px;height:48px}
+#settings-form button{min-height:46px}
+#settings-form .service-row{scroll-margin:20px 0 130px}
+#settings-bar{margin:0;background:white;gap:10px;padding:14px 0 0}
+#settings-bar[data-state]{position:sticky;bottom:0;z-index:4;padding:12px 0 max(12px,env(safe-area-inset-bottom));box-shadow:0 -8px 12px -12px #34432d66}
+#settings-feedback{color:#38502c;font-size:14px;line-height:1.35;font-weight:600}
+#settings-bar[data-state=error] #settings-feedback{color:#9c3226}
+#settings-bar button{display:flex;align-items:center;justify-content:center}
+#settings-bar button:disabled{opacity:.65;cursor:default}
+@media(max-width:540px){
+  #settings-bar{gap:7px}
+  #settings-bar button{min-height:48px}
+  .group-content .section-heading{flex-wrap:wrap}
+  .regular-hours input{padding:4px}
+}

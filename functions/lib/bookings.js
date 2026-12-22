@@ -3,6 +3,7 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const { requireAuth, parseSiteId } = require('./sites');
 const { isValidSlug } = require('./slug');
 const { makeTeams } = require('./teams');
+const { contentHash, pickSiteFields } = require('./validate');
 const DAY = 86400000;
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const fail = (code, message) => { throw new HttpsError(code, message); };
@@ -21,12 +22,38 @@ function bookingDate(value, now) {
   if (distance < 0 || distance > 60) fail('invalid-argument', 'Escolha uma data entre hoje e os próximos 60 dias.');
   return value;
 }
+const shopHours = /^([01]\d|2[0-3]):[0-5]\d$/;
+const hasUpcomingOverride = (dates, blocked, now) => {
+  const first = today(now);
+  return dates?.some(item => item.date >= first && !blocked?.includes(item.date)) === true;
+};
+function normalizeAddress(value) {
+  if (typeof value !== 'string' || /[\p{Cc}\p{Cf}]/u.test(value) || value.length > 180) fail('invalid-argument', 'Informe um endereço de até 180 caracteres, em uma linha.');
+  const address = value.trim().replace(/ {2,}/g, ' ');
+  if (address && address.length < 5) fail('invalid-argument', 'Informe o endereço completo ou deixe em branco.');
+  return address;
+}
+function validateDateOverrides(values) {
+  if (!Array.isArray(values) || values.length > 30) fail('invalid-argument', 'Cadastre até 30 datas com horário especial.');
+  const seen = new Set();
+  return values.map(entry => {
+    const date = dateValue(entry?.date);
+    if (seen.has(date)) fail('invalid-argument', 'Cada data pode ter apenas um horário especial.');
+    seen.add(date);
+    if (typeof entry.start !== 'string' || typeof entry.end !== 'string' || !shopHours.test(entry.start) || !shopHours.test(entry.end) || entry.end <= entry.start) {
+      fail('invalid-argument', 'Nos horários especiais, o fechamento deve vir depois da abertura.');
+    }
+    return { date, start: entry.start, end: entry.end };
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}
 function validateSettings(input) {
   if (input?.slotInterval !== undefined && ![15, 30, 60].includes(input.slotInterval)) fail('invalid-argument', 'Escolha intervalos de 15 minutos, 30 minutos ou 1 hora.');
   if (input?.contactPhone !== undefined && (typeof input.contactPhone !== 'string' || !/^[+\d ()-]{0,24}$/.test(input.contactPhone))) fail('invalid-argument', 'Informe um telefone público válido.');
   let contactPhone = (input?.contactPhone || '').replace(/\D/g, '');
   if (contactPhone.length === 10 || contactPhone.length === 11) contactPhone = '55' + contactPhone;
   if (contactPhone && !/^55\d{10,11}$/.test(contactPhone)) fail('invalid-argument', 'Informe o telefone do estabelecimento com DDD.');
+  if (input?.whatsappEnabled !== undefined && typeof input.whatsappEnabled !== 'boolean') fail('invalid-argument', 'Escolha se deseja mostrar o WhatsApp.');
+  if (input?.whatsappEnabled === true && !contactPhone) fail('invalid-argument', 'Cadastre um telefone público com DDD para mostrar o WhatsApp.');
   if (!input || typeof input.enabled !== 'boolean' || !Array.isArray(input.days) || input.days.length > 7 || input.days.some(d => !Number.isInteger(d) || d < 0 || d > 6)) fail('invalid-argument', 'Informe os dias de atendimento.');
   if (!Array.isArray(input.services) || input.services.length < 1 || input.services.length > 12) fail('invalid-argument', 'Cadastre de 1 a 12 serviços.');
   const services = input.services.map((s, i) => {
@@ -36,20 +63,27 @@ function validateSettings(input) {
     return { id: `service${i + 1}`, name: s.name.trim(), duration: s.duration, priceCents: s.priceCents };
   });
   const days = [...new Set(input.days)];
-  if (input.enabled && !days.length) fail('invalid-argument', 'Selecione ao menos um dia de atendimento.');
+  const dateOverrides = input.dateOverrides === undefined ? undefined : validateDateOverrides(input.dateOverrides);
+  const publicAddress = input.publicAddress === undefined ? undefined : normalizeAddress(input.publicAddress);
+  if (input.enabled && !days.length && dateOverrides !== undefined && !dateOverrides.length) fail('invalid-argument', 'Selecione um dia de atendimento ou adicione uma data especial.');
   const blockedDates = input.blockedDates || [];
   if (!Array.isArray(blockedDates) || blockedDates.length > 90) fail('invalid-argument', 'Máximo de 90 datas bloqueadas.');
   blockedDates.forEach(dateValue);
-  return { ...(input.slotInterval !== undefined ? { slotInterval: input.slotInterval } : {}), enabled: input.enabled, contactPhone, days, services, blockedDates: [...new Set(blockedDates)], timeZone: 'America/Sao_Paulo' };
+  return { ...(input.slotInterval !== undefined ? { slotInterval: input.slotInterval } : {}), enabled: input.enabled, contactPhone, ...(input.whatsappEnabled !== undefined ? { whatsappEnabled: input.whatsappEnabled } : {}), days, services, blockedDates: [...new Set(blockedDates)],
+    ...(dateOverrides !== undefined ? { dateOverrides } : {}), ...(publicAddress !== undefined ? { publicAddress } : {}), timeZone: 'America/Sao_Paulo' };
 }
 function slotsFor(site, settings, date, serviceId, occupied, now, professionalId = '') {
   if ((professionalId || settings.professionals?.length) && !(settings.professionals || []).some(p => p.id === professionalId && p.active)) fail('invalid-argument', 'Selecione um profissional disponível.');
   const service = settings.services?.find(s => s.id === serviceId);
   if (!service) fail('invalid-argument', 'Selecione um serviço disponível.');
-  if (!settings.enabled || !settings.days.includes(new Date(date + 'T12:00:00Z').getUTCDay()) || settings.blockedDates.includes(date)) return [];
+  if (!settings.enabled || settings.blockedDates?.includes(date)) return [];
+  const special = settings.dateOverrides?.find(entry => entry.date === date);
+  if (!special && !settings.days.includes(new Date(date + 'T12:00:00Z').getUTCDay())) return [];
+  const opens = special?.start ?? site.start;
+  const closes = special?.end ?? site.end;
   const slots = [];
   const interval = [15, 30, 60].includes(settings.slotInterval) ? settings.slotInterval : 15;
-  for (let start = minutes(site.start); start + service.duration <= minutes(site.end); start += interval) {
+  for (let start = minutes(opens); start + service.duration <= minutes(closes); start += interval) {
     const time = clock(start);
     if (Date.parse(`${date}T${time}:00-03:00`) < now + 60 * 60000) continue;
     let free = true;
@@ -65,6 +99,35 @@ function slotsFor(site, settings, date, serviceId, occupied, now, professionalId
   }
   return slots;
 }
+function publicSiteIsCurrent(data, now) {
+  return !!data && (!Object.hasOwn(data, "testExpiresAtMs") ||
+    (Number.isSafeInteger(data.testExpiresAtMs) && data.testExpiresAtMs > now));
+}
+
+
+// O editor e a agenda usam os mesmos campos. Só os horários atravessam a fronteira do rascunho.
+async function syncHours(tx, db, siteId, site, hours) {
+  const { start, end, previous } = hours || {};
+  if (typeof start !== 'string' || typeof end !== 'string' || !shopHours.test(start) || !shopHours.test(end) || start >= end) {
+    fail('invalid-argument', 'O fechamento deve ser depois da abertura.');
+  }
+  if (previous?.start !== site.start || previous?.end !== site.end) {
+    fail('aborted', 'O horário foi alterado em outra tela. Recarregue a agenda antes de salvar.');
+  }
+  const patch = { start, end };
+  patch.contentHash = contentHash({ ...pickSiteFields(site), start, end });
+  if (site.published) {
+    const slug = site.testPublication?.slug || site.publishedSlug || site.slug;
+    if (!isValidSlug(slug)) fail('failed-precondition', 'Confira o endereço publicado.');
+    const ref = db.collection('publicSites').doc(slug);
+    const live = (await tx.get(ref)).data();
+    if (live?.siteId !== siteId) fail('failed-precondition', 'Não foi possível confirmar o site publicado.');
+    patch.publishedHash = contentHash({ ...pickSiteFields(live), start, end });
+    tx.update(ref, { start, end });
+  }
+  tx.update(db.collection('sites').doc(siteId), patch);
+}
+
 function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
   const teams = makeTeams({ db, getUserByEmail, now });
   const settingsRef = id => db.collection('bookingSettings').doc(id);
@@ -73,21 +136,26 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     if (typeof slug !== 'string' || !isValidSlug(slug)) fail('not-found', 'Site indisponível.');
     const ref = db.collection('publicSites').doc(slug);
     const snap = tx ? await tx.get(ref) : await ref.get();
-    if (!snap.exists || !snap.data().siteId) fail('not-found', 'Site indisponível.');
+    if (!snap.exists || !snap.data().siteId || !publicSiteIsCurrent(snap.data(), now())) fail('not-found', 'Site indisponível.');
     return snap.data();
   }
   async function availability(request) {
     const body = request.data || {};
     const site = await published(body.slug);
     const setting = await settingsRef(site.siteId).get();
-    if (!setting.exists || !setting.data().enabled) return { enabled: false, services: [], contactPhone: setting.data()?.contactPhone || '' };
-    const config = setting.data();
-    const result = { professionals: (config.professionals || []).filter(p => p.active).map(p => ({ id: p.id, name: p.name })), team: !!config.professionals?.length, enabled: true, contactPhone: config.contactPhone || '', services: config.services, timeZone: config.timeZone, today: today(now()), lastDate: today(now() + 60 * DAY) };
+    if (!publicSiteIsCurrent(site, now())) fail("not-found", "Site indisponível.");
+    const config = setting.data() || {};
+    const publicContact = { contactPhone: config.contactPhone || '' };
+    if (typeof config.publicAddress === 'string' && config.publicAddress) publicContact.publicAddress = config.publicAddress;
+    if (config.whatsappEnabled === true && typeof publicContact.contactPhone === 'string' && /^55\d{10,11}$/.test(publicContact.contactPhone)) publicContact.whatsappEnabled = true;
+    if (!config.enabled) return { enabled: false, services: [], ...publicContact };
+    const result = { professionals: (config.professionals || []).filter(p => p.active).map(p => ({ id: p.id, name: p.name })), team: !!config.professionals?.length, enabled: true, ...publicContact, services: config.services, timeZone: config.timeZone, today: today(now()), lastDate: today(now() + 60 * DAY) };
     if (body.date && body.serviceId) {
       const date = bookingDate(body.date, now());
       const day = await dayRef(site.siteId, date).get();
       result.slots = slotsFor(site, config, date, body.serviceId, day.data()?.occupied || {}, now(), body.professionalId);
     }
+    if (!publicSiteIsCurrent(site, now())) fail("not-found", "Site indisponível.");
     return result;
   }
   async function create(request) {
@@ -110,6 +178,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
       const bookingId = hash(`${site.siteId}:${b.requestKey}`);
       const ref = db.collection('bookings').doc(bookingId);
       const existing = await tx.get(ref);
+      if (!publicSiteIsCurrent(site, now())) fail("not-found", "Site indisponível.");
       if (existing.exists) {
         if (existing.data().fingerprint !== fingerprint) fail('already-exists', 'Esta solicitação já foi usada para outra reserva.');
         return { bookingId, code: bookingId.slice(0, 10).toUpperCase(), status: existing.data().status, date, time: b.time };
@@ -123,6 +192,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
       if (!slotsFor(site, config, date, b.serviceId, occupied, now(), b.professionalId).includes(b.time)) fail('already-exists', 'Esse horário não está mais disponível. Escolha outro.');
       const rateRefs = [db.collection('bookingLimits').doc(hash(`ip:${ip}:${Math.floor(now() / 3600000)}`)), db.collection('bookingLimits').doc(hash(`phone:${site.siteId}:${phone}:${today(now())}`))];
       const rates = await Promise.all(rateRefs.map(r => tx.get(r)));
+      if (!publicSiteIsCurrent(site, now())) fail("not-found", "Site indisponível.");
       if ((rates[0].data()?.count || 0) >= 10 || (rates[1].data()?.count || 0) >= 3) fail('resource-exhausted', 'Limite de reservas atingido. Fale diretamente com o estabelecimento.');
       const service = config.services.find(s => s.id === b.serviceId);
       const cells = [];
@@ -146,7 +216,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     if (b.action === 'setupStatus') {
       // Only the owner reaches this point. No customer data or reservation reads.
       const cfg = (await settingsRef(siteId).get()).data() || {};
-      return { services: Boolean(cfg.services?.length), days: Boolean(cfg.days?.length),
+      return { services: Boolean(cfg.services?.length), days: Boolean(cfg.days?.length) || hasUpcomingOverride(cfg.dateOverrides, cfg.blockedDates, now()),
         contact: Boolean(cfg.contactPhone), enabled: cfg.enabled === true };
     }
     if (b.action === 'saveSettings') {
@@ -156,9 +226,18 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
         const a = await teams.access(siteId, auth, tx);
         if (!a.owner) fail('permission-denied', 'Somente o dono pode configurar a agenda.');
         const previous = await tx.get(settingsRef(siteId));
-        tx.set(settingsRef(siteId), { ...config, slotInterval: config.slotInterval ?? previous.data()?.slotInterval ?? 15, professionals: previous.data()?.professionals || [], ownerUid: uid, updatedAtMs: now() });
+        const old = previous.data() || {};
+        const dateOverrides = config.dateOverrides ?? old.dateOverrides ?? [];
+        if (config.enabled && !config.days.length && !hasUpcomingOverride(dateOverrides, config.blockedDates, now())) {
+          fail('invalid-argument', 'Selecione um dia de atendimento ou uma data especial futura sem bloqueio.');
+        }
+        const publicAddress = config.publicAddress ?? old.publicAddress ?? '';
+        // Older clients omit the preference. Never preserve it without a public phone.
+        const whatsappEnabled = Boolean(config.contactPhone) && (config.whatsappEnabled ?? (old.whatsappEnabled === true));
+        if (b.hours !== undefined) await syncHours(tx, db, siteId, a.site, b.hours);
+        tx.set(settingsRef(siteId), { ...config, publicAddress, dateOverrides, whatsappEnabled, slotInterval: config.slotInterval ?? old.slotInterval ?? 15, professionals: old.professionals || [], ownerUid: uid, updatedAtMs: now() });
       });
-      return { saved: true };
+      return { saved: true, hoursSaved: b.hours !== undefined };
     }
     if (b.action === 'cancel') {
       if (typeof b.bookingId !== 'string' || !/^[a-f0-9]{64}$/.test(b.bookingId)) fail('invalid-argument', 'Reserva inválida.');
@@ -189,6 +268,11 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     const settings = {};
     for (const key of ['enabled', 'slotInterval', 'contactPhone', 'days', 'blockedDates', 'services', 'professionals', 'timeZone']) {
       if (storedSettings[key] !== undefined) settings[key] = storedSettings[key];
+    }
+    if (finalAccess.owner) {
+      settings.whatsappEnabled = storedSettings.whatsappEnabled === true && typeof storedSettings.contactPhone === 'string' && /^55\d{10,11}$/.test(storedSettings.contactPhone);
+      settings.publicAddress = storedSettings.publicAddress || '';
+      settings.dateOverrides = storedSettings.dateOverrides || [];
     }
     return { role: finalAccess.owner ? 'owner' : 'staff', members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')) };
   }

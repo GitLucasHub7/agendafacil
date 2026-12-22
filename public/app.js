@@ -5,6 +5,7 @@ const functionsClient = AF.functions;
 const firebaseReady = AF.ready;
 let currentUser = null;
 let currentSiteId = null;
+let previousHours;
 let currentSlug = null;
 let testPublication = null;
 let hasUnpublishedChanges = false;
@@ -218,7 +219,9 @@ async function persistDraft() {
     return window.AgendaFacilStore.saveDraftDirect({ db, FieldValue: AF.FieldValue, uid: currentUser.uid, siteId: currentSiteId || undefined, site: siteFieldsOf(config), published: config.published });
   }
   const saveSite = functionsClient.httpsCallable("saveSite");
-  const result = await window.AgendaFacilRender.withTimeout(saveSite({ siteId: currentSiteId || undefined, site: siteFieldsOf(config) }), 15000, "tempo esgotado salvando o site");
+  const site = siteFieldsOf(config);
+  const result = await window.AgendaFacilRender.withTimeout(saveSite({ siteId: currentSiteId || undefined, site, ...(previousHours && { previousHours }) }), 15000, "tempo esgotado salvando o site");
+  previousHours = { start: site.start, end: site.end };
   return result.data;
 }
 
@@ -226,7 +229,7 @@ let lastSaveError = { message: "", at: 0 };
 // Mostra a CAUSA real e evita repetir o mesmo aviso a cada edição (o autosave tenta de novo na próxima alteração).
 function reportSaveError(err) {
   console.error("Falha ao salvar o rascunho:", err && err.code, err);
-  const message = window.AgendaFacilStore.describeSaveError(err, AF.mode);
+  const message = err.code === "functions/aborted" ? err.message : window.AgendaFacilStore.describeSaveError(err, AF.mode);
   setSaveStatus("Não salvo");
   const status = $("#save-status");
   if (status) status.title = message;
@@ -457,6 +460,7 @@ async function loadSiteFromUrl() {
   const data = snap.data();
   config = { ...defaultConfig, ...siteFieldsOf(data), published: Boolean(data.published) };
   hasUnpublishedChanges = Boolean(data.published) && data.publishedHash !== data.contentHash;
+  previousHours = { start: data.start, end: data.end };
   currentSiteId = id;
   testPublication = data.testPublication || null;
   currentSlug = testPublication?.slug || data.slug || null;

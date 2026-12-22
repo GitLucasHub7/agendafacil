@@ -5,6 +5,43 @@
   const services = $('#services-editor');
   const date = $('#agenda-date');
   let loadedSettings = false;
+  let previousHours;
+  const form = $('#settings-form');
+  const saveButton = $('#save-settings');
+  function feedback(state, text) {
+    $('#settings-bar').dataset.state = state;
+    $('#settings-feedback').textContent = text;
+  }
+  function summaries() {
+    function total(n, singular, plural) { return n + ' ' + (n === 1 ? singular : plural); }
+    $('#summary-services').textContent = total(services.children.length, 'serviço', 'serviços');
+    const days = [...$('#weekday-options').querySelectorAll('input:checked')].map(i => i.parentNode.textContent);
+    const start = $('#regular-start').value, end = $('#regular-end').value;
+    $('#summary-hours').textContent = [days.join(', ') || 'Sem dias fixos', start && end ? start + '–' + end : ''].filter(Boolean).join(' · ');
+    const pendingDate = $('#day-off-date').value;
+    const totalOff = blockedDates.length + (pendingDate && !blockedDates.includes(pendingDate) ? 1 : 0);
+    $('#summary-off').textContent = totalOff ? total(totalOff, 'data bloqueada', 'datas bloqueadas') : 'Nenhuma data bloqueada';
+    $('#summary-special').textContent = dateOverrides.length ? total(dateOverrides.length, 'data especial', 'datas especiais') : 'Nenhum horário especial';
+    $('#summary-contact').textContent = [$('#contact-phone').value && 'Telefone', $('#public-address').value && 'Endereço'].filter(Boolean).join(' e ') || 'Não informado';
+  }
+  function changed() {
+    if (!loadedSettings) return;
+    summaries();
+    feedback('dirty', 'Alterações não salvas');
+    $('#day-off-status').textContent = '';
+    $('#special-hours-status').textContent = '';
+  }
+  function reveal(input, text) {
+    const group = input.closest('details');
+    if (group) group.open = true;
+    feedback('error', text);
+    input.focus();
+    input.scrollIntoView?.({ block: 'center' });
+  }
+  form.addEventListener('input', changed);
+  form.addEventListener('invalid', e => {
+    if (!form.querySelector(':invalid') || e.target === form.querySelector(':invalid')) reveal(e.target, 'Revise o campo indicado antes de salvar.');
+  }, true);
   let sequence = 0;
   let blockedDates = [];
   let dateOverrides = [];
@@ -22,14 +59,14 @@
       adjust.addEventListener('click', () => {
         $('#special-date').value = item.date; $('#special-start').value = item.start; $('#special-end').value = item.end;
         $('#add-special-hours').textContent = 'Atualizar horário';
-        $('#special-start').focus();
+        changed(); $('#special-start').focus();
       });
       const remove = node('button', 'Remover');
       remove.type = 'button'; remove.className = 'subtle-button';
       remove.setAttribute('aria-label', 'Remover horário de ' + label);
       remove.addEventListener('click', () => {
         dateOverrides = dateOverrides.filter(entry => entry.date !== item.date);
-        renderSpecialHours();
+        renderSpecialHours(); changed();
         $('#special-hours-status').textContent = 'Horário removido da lista. Clique em Salvar alterações.';
         $('#special-date').focus();
       });
@@ -49,7 +86,7 @@
     const existing = dateOverrides.some(item => item.date === value);
     if (!existing && dateOverrides.length >= 30) { status.textContent = 'Máximo de 30 datas. Remova uma antes de adicionar.'; return; }
     dateOverrides = [...dateOverrides.filter(item => item.date !== value), { date: value, start, end }];
-    renderSpecialHours();
+    renderSpecialHours(); changed();
     status.textContent = blockedDates.includes(value) ? 'A data está marcada como folga. Remova a folga para liberar reservas.' : 'Horário incluído. Clique em Salvar alterações.';
     targetDate.value = ''; $('#special-start').value = ''; $('#special-end').value = '';
     $('#add-special-hours').textContent = 'Adicionar horário'; targetDate.focus();
@@ -67,20 +104,22 @@
       const remove = node('button', 'Remover'); remove.type = 'button'; remove.className = 'subtle-button';
       remove.setAttribute('aria-label', 'Remover folga de ' + label);
       remove.addEventListener('click', () => {
-        blockedDates = blockedDates.filter(date => date !== value); renderDaysOff(); renderSpecialHours();
+        if ($('#day-off-date').value === value) $('#day-off-date').value = '';
+        blockedDates = blockedDates.filter(date => date !== value); renderDaysOff(); renderSpecialHours(); changed();
         $('#day-off-status').textContent = 'Dia removido da lista. Clique em Salvar alterações para confirmar.';
         $('#day-off-date').focus();
       });
       row.append(remove); list.append(row);
     }
   }
-  function addDayOff() {
+  function addDayOff({ keepFocus = false } = {}) {
     const input = $('#day-off-date'); const status = $('#day-off-status'); const value = input.value;
     if (!input.reportValidity() || !/^\d{4}-\d{2}-\d{2}$/.test(value)) { status.textContent = 'Escolha uma data no calendário antes de adicionar.'; input.focus(); return; }
     if (blockedDates.includes(value)) { status.textContent = 'Esse dia já está na lista de folgas.'; return; }
     if (blockedDates.length >= 90) { status.textContent = 'Você pode cadastrar até 90 datas. Remova uma data antiga para adicionar outra.'; return; }
-    blockedDates.push(value); renderDaysOff(); renderSpecialHours(); input.value = '';
-    status.textContent = 'Dia adicionado à lista. Clique em Salvar alterações para confirmar.'; input.focus();
+    blockedDates.push(value); renderDaysOff(); renderSpecialHours(); changed(); input.value = '';
+    status.textContent = 'Dia adicionado à lista. Clique em Salvar alterações para confirmar.';
+    if (!keepFocus) input.focus();
   }
   $('#add-day-off').addEventListener('click', addDayOff);
   $('#day-off-date').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addDayOff(); } });
@@ -97,7 +136,7 @@
       else { input.min = field === 'duration' ? '15' : '0'; input.max = field === 'duration' ? '240' : '10000'; input.step = field === 'duration' ? '15' : '0.01'; }
       wrapper.append(input); row.append(wrapper);
     }
-    const remove = node('button', 'Remover'); remove.type = 'button'; remove.className = 'secondary'; remove.addEventListener('click', () => row.remove()); row.append(remove); services.append(row);
+    const remove = node('button', 'Remover'); remove.type = 'button'; remove.className = 'secondary'; remove.addEventListener('click', () => { row.remove(); changed(); }); row.append(remove); services.append(row); return row;
   }
   for (const [i, label] of ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].entries()) {
     const wrapper = node('label'); const input = node('input'); input.type = 'checkbox'; input.value = i; wrapper.append(input, document.createTextNode(label)); $('#weekday-options').append(wrapper);
@@ -187,8 +226,17 @@
       document.querySelectorAll('[data-owner-only]').forEach(el => { el.hidden = data.role === 'staff'; });
       renderTeam(data);
       updateState(data.settings.enabled);
-      $('#business-hours').textContent = `Horário de atendimento: ${data.start}–${data.end}. Para mudar, edite o site. Há antecedência mínima de uma hora e reservas até 60 dias à frente.`;
-      if (!loadedSettings) {
+      $('#business-hours').textContent = 'Antecedência mínima de uma hora. Reservas até 60 dias à frente.';
+      if (data.role !== 'staff' && loadedSettings && $('#settings-bar').dataset.state !== 'dirty' && !saveButton.disabled && $('#settings-bar').dataset.state !== 'error') {
+        previousHours = { start: data.start, end: data.end };
+        $('#regular-start').value = data.start;
+        $('#regular-end').value = data.end;
+        summaries();
+      }
+      if (!loadedSettings && data.role !== 'staff') {
+        previousHours = { start: data.start, end: data.end };
+        $('#regular-start').value = data.start;
+        $('#regular-end').value = data.end;
         $('#booking-enabled').checked = data.settings.enabled;
         $('#slot-interval').value = String(data.settings.slotInterval || 15);
         $('#contact-phone').value = data.settings.contactPhone || '';
@@ -197,7 +245,7 @@
         $('#public-address').value = data.settings.publicAddress || '';
         blockedDates = [...data.settings.blockedDates]; renderDaysOff();
         dateOverrides = [...(data.settings.dateOverrides || [])]; renderSpecialHours();
-        services.replaceChildren(); data.settings.services.forEach(serviceRow); loadedSettings = true;
+        services.replaceChildren(); data.settings.services.forEach(serviceRow); loadedSettings = true; summaries(); saveButton.disabled = false;
       }
       const activeCount = data.bookings.filter(b => b.status === 'confirmed').length;
       count.textContent = activeCount + (activeCount === 1 ? ' confirmada' : ' confirmadas');
@@ -261,24 +309,54 @@
   date.addEventListener('input', dateChanged);
   date.addEventListener('change', dateChanged);
   $('#refresh-bookings').addEventListener('click', load);
-  $('#add-service').addEventListener('click', () => { if (services.children.length >= 12) { message.textContent = 'Máximo de 12 serviços.'; return; } serviceRow(); });
-  $('#settings-form').addEventListener('submit', async event => {
+  $('#add-service').addEventListener('click', () => {
+    if (services.children.length >= 12) return feedback('error', 'Máximo de 12 serviços.');
+    const row = serviceRow();
+    changed();
+    row.querySelector('input').focus();
+    row.scrollIntoView?.({ block: 'center' });
+  });
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    if ($('#special-date').value || $('#special-start').value || $('#special-end').value) {
-      const status = $('#special-hours-status');
-      status.textContent = 'Adicione ou atualize a data especial antes de salvar. Para descartar, limpe os três campos.';
-      $('#add-special-hours').focus();
-      return;
+    if (!loadedSettings || saveButton.disabled) return;
+    const start = $('#regular-start').value, end = $('#regular-end').value;
+    if (!validTime(start) || !validTime(end) || end <= start) {
+      return reveal($('#regular-end'), 'O fechamento deve ser depois da abertura.');
     }
-    const button = $('#save-settings'); button.disabled = true;
+    if (!services.children.length) return reveal($('#add-service'), 'Cadastre pelo menos um serviço.');
+    if ($('#special-date').value || $('#special-start').value || $('#special-end').value) {
+      return reveal($('#add-special-hours'), 'Adicione o horário especial ou limpe os três campos antes de salvar.');
+    }
+    const off = $('#day-off-date');
+    if (off.value && blockedDates.includes(off.value)) off.value = '';
+    if (off.value) {
+      addDayOff({ keepFocus: true });
+      if (off.value) return reveal(off, $('#day-off-status').textContent);
+    }
+    const hours = start !== previousHours.start || end !== previousHours.end ? { start, end, previous: previousHours } : undefined;
+    saveButton.disabled = true;
+    const controls = [...form.elements].filter(el => !el.disabled && el.matches('input,select,button'));
+    controls.forEach(el => { el.disabled = true; });
+    feedback('saving', 'Salvando alterações…');
     try {
       const items = [...services.children].map(row => ({ name: row.querySelector('[data-field=name]').value, duration: Number(row.querySelector('[data-field=duration]').value), priceCents: Math.round(Number(row.querySelector('[data-field=price]').value) * 100) }));
-      await call('saveSettings', { settings: { slotInterval: Number($('#slot-interval').value), enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, whatsappEnabled: $('#whatsapp-enabled').checked, publicAddress: $('#public-address').value, dateOverrides, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: [...blockedDates].sort(), services: items } });
+      const result = await call('saveSettings', { ...(hours && { hours }), settings: { slotInterval: Number($('#slot-interval').value), enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, whatsappEnabled: $('#whatsapp-enabled').checked, publicAddress: $('#public-address').value, dateOverrides, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: [...blockedDates].sort(), services: items } });
+      if (!result?.saved) throw Error('Não foi possível confirmar o salvamento.');
+      if (hours && !result.hoursSaved) throw Error('Configurações salvas, mas o servidor não confirmou os horários. Reabra a agenda.');
+      previousHours = { start, end };
       $('#day-off-status').textContent = 'Dias de folga salvos.';
       $('#special-hours-status').textContent = 'Horários especiais salvos.';
       updateState($('#booking-enabled').checked);
-      message.textContent = 'Configurações salvas. A agenda ficará disponível no site publicado.';
-    } catch (err) { showError(err); } finally { button.disabled = false; }
+      message.textContent = 'Configurações salvas.';
+      feedback('saved', 'Alterações salvas com sucesso.');
+    } catch (err) {
+      const detail = err.code && !['functions/invalid-argument', 'functions/aborted', 'functions/failed-precondition'].includes(err.code)
+        ? 'Não foi possível salvar. Tente novamente.' : err.message;
+      feedback('error', detail || 'Não foi possível salvar. Tente novamente.');
+    } finally {
+      controls.forEach(el => { el.disabled = false; });
+      saveButton.disabled = false;
+    }
   });
   await load();
 })();
