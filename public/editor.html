@@ -58,11 +58,27 @@
         </section>
 
         <section class="builder-step" data-step="3" hidden>
-          <div class="step-intro"><p>ORGANIZE SEU ATENDIMENTO</p><h2>Como funciona sua <em>agenda?</em></h2><span>Essas escolhas definem como seus clientes encontram um horário no site.</span></div>
+          <div class="step-intro"><p>ORGANIZE SEU ATENDIMENTO</p><h2>Como funciona sua <em>agenda?</em></h2><span>Defina seu horário habitual e escolha como a agenda aparece no site.</span></div>
           <div class="settings-stack">
             <div class="setting-card"><div class="setting-title"><span class="setting-number">1</span><div><strong>Como os horários aparecem?</strong><small>Escolha a melhor forma para seus clientes.</small></div></div><div class="choice-row" id="schedule-type"><button class="choice-card selected" data-schedule="semanal"><span>▦</span><b>Semanal</b><small>Mostra os próximos dias.</small></button><button class="choice-card" data-schedule="mensal"><span>▤</span><b>Mensal</b><small>Mostra um calendário completo.</small></button></div></div>
             <div class="setting-card"><div class="setting-title"><span class="setting-number">2</span><div><strong>Como você atende?</strong><small>Isso ajuda a montar sua agenda.</small></div></div><div class="choice-row" id="work-style"><button class="choice-card selected" data-work="solo"><span>●</span><b>Eu mesmo(a)</b><small>Uma agenda só para mim.</small></button><button class="choice-card" data-work="team"><span>●●</span><b>Com equipe</b><small>Clientes escolhem o profissional.</small></button></div></div>
-            <div class="setting-card compact"><div class="setting-title"><span class="setting-number">3</span><div><strong>Seus horários</strong><small>Ajuste antes de publicar. Os horários oferecidos para reservas são configurados em Agenda e serviços.</small></div></div><div class="hours-grid"><label>Começo<input id="work-start" type="time" step="60" value="09:00" required></label><label>Final<input id="work-end" type="time" step="60" value="20:00" required></label><label>Intervalo da prévia<select id="work-interval"><option value="30" selected>30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option></select></label></div></div>
+            <div class="setting-card compact hours-card">
+              <div class="setting-title"><span class="setting-number">3</span><div><strong>Seus horários</strong><small id="work-hours-hint">Escolha a abertura e o fechamento habituais.</small></div></div>
+              <div class="hours-content">
+                <div class="hours-grid">
+                  <label for="work-start">Abre às<input id="work-start" type="time" step="60" value="09:00" aria-describedby="work-hours-hint work-hours-error" required></label>
+                  <label for="work-end">Fecha às<input id="work-end" type="time" step="60" value="20:00" aria-describedby="work-hours-hint work-hours-error" required></label>
+                </div>
+                <p class="hours-error" id="work-hours-error" role="status"></p>
+                <p class="hours-note">No painel, em <strong id="hours-agenda-label">Agenda e serviços</strong><a id="hours-agenda-link" hidden>Agenda e serviços</a>, você escolhe os dias de atendimento, as datas especiais e o intervalo das reservas.</p>
+                <details class="hours-preview">
+                  <summary>Opções da prévia</summary>
+                  <label for="work-interval">Intervalo de exemplo<select id="work-interval" aria-describedby="work-preview-example work-preview-note"><option value="30" selected>30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option></select></label>
+                  <p id="work-preview-example"></p>
+                  <p id="work-preview-note">Só demonstração. Não muda os horários que clientes podem reservar.</p>
+                </details>
+              </div>
+            </div>
           </div>
         </section>
 

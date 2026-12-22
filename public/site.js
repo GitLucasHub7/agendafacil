@@ -60,6 +60,21 @@ async function init() {
     }
 
     const config = snap.data();
+    if (Object.hasOwn(config, "testExpiresAtMs")) {
+      if (!Number.isSafeInteger(config.testExpiresAtMs) || config.testExpiresAtMs <= Date.now()) {
+        showNotFound("Este site de teste está fora do ar.");
+        return;
+      }
+      document.getElementById("test-site-notice").hidden = false;
+      const robots = document.createElement("meta");
+      robots.name = "robots"; robots.content = "noindex";
+      document.head.append(robots);
+      setTimeout(() => {
+        document.getElementById("test-site-notice").hidden = true;
+        document.getElementById("site-preview").hidden = true;
+        showNotFound("Este site de teste está fora do ar.");
+      }, Math.max(0, config.testExpiresAtMs - Date.now()));
+    }
     const site = document.getElementById("site-preview");
     window.AgendaFacilRender.renderSiteInto(site, config);
     document.title = `${config.name || "Site"} — Feito com AgendaFácil`;
@@ -70,7 +85,8 @@ async function init() {
     site.hidden = false;
   } catch (err) {
     console.error(err);
-    showNotFound("Não consegui carregar esse site agora (Firebase não respondeu). Confira a configuração.");
+    if (err?.code === "permission-denied") showNotFound("Este site está fora do ar.");
+    else showNotFound("Não consegui carregar esse site agora (Firebase não respondeu). Confira a configuração.");
   }
 }
 

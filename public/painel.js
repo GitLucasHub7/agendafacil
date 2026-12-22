@@ -9,6 +9,8 @@
   let subs = new Map();
   const loaded = { sites: false, subs: false };
   const spark = AF.mode === "spark";
+  let canPublishTest = false;
+  const testActionsInFlight = new Set();
 
   function say(text) {
     const el = $("#panel-message");
@@ -119,6 +121,7 @@
   }
 
   function card(id, site) {
+    if (site.testPublication) return testCard(id, site);
     const sub = site.subscriptionId ? subs.get(site.subscriptionId) : null;
     const info = describe(site, sub);
     const actions = el("div", { class: "site-actions" });
@@ -137,6 +140,11 @@
     }
     if (info.kind === "draft") {
       actions.append(edit());
+      if (canPublishTest && !site.published && !site.subscriptionId && !site.slugClaim && site.paymentStatus === "unpaid") {
+        const start = button("Publicar site de teste", () => runTestAction(id, "publish", start), true);
+        start.disabled = testActionsInFlight.has(id);
+        actions.append(start);
+      }
       actions.append(button("Excluir rascunho", () => removeDraft(id, site), true));
     } else if (spark) {
       // Sem Cloud Functions não há como assinar, sincronizar ou cancelar: só mostramos o que funciona.
@@ -169,6 +177,51 @@
       el("small", { text: info.note }),
       ...(publicUrl && !spark ? [onboarding(id, publicUrl, ['active','manual_active','cancelled_active'].includes(info.kind))] : []),
       el("small", { text: `Atualizado: ${site.updatedAt && site.updatedAt.toDate ? site.updatedAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}` }),
+      actions,
+    ]);
+  }
+
+  async function runTestAction(siteId, action, control) {
+    if (testActionsInFlight.has(siteId)) return;
+    const notice = action === "publish"
+      ? "Publicar este rascunho por 7 dias sem cobrança? Quem tiver o link pode abrir. Use somente dados fictícios."
+      : "Tirar este site de teste do ar agora? O histórico será mantido.";
+    if (!window.confirm(notice)) return;
+    testActionsInFlight.add(siteId);
+    control.disabled = true;
+    try {
+      await call("manageTestPublication", { siteId, action },
+        action === "publish" ? "Site de teste publicado por 7 dias, sem cobrança." : "Site de teste retirado do ar.");
+    } finally {
+      testActionsInFlight.delete(siteId);
+      control.disabled = false;
+    }
+  }
+
+  function testCard(id, site) {
+    const test = site.testPublication;
+    const active = !test.ended && site.published && test.expiresAtMs > Date.now();
+    const expiry = new Date(test.expiresAtMs).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+    const actions = el("div", { class: "site-actions" });
+    if (active) {
+      const link = "/s/" + encodeURIComponent(test.slug);
+      actions.append(el("a", { class: "btn", href: link, target: "_blank", rel: "noopener", text: "Abrir site de teste" }));
+      actions.append(button("Copiar link de teste", async () => {
+        const url = location.origin + link;
+        try { await navigator.clipboard.writeText(url); say("Link de teste copiado."); } catch { say(url); }
+      }, true));
+      actions.append(el("a", { class: "btn secondary", href: "editor.html?site=" + encodeURIComponent(id), text: "Editar site de teste" }));
+    }
+    if (!spark) actions.append(el("a", { class: "btn secondary", href: "agenda.html?site=" + encodeURIComponent(id), text: "Agenda e serviços" }));
+    if (canPublishTest && active) {
+      const stop = button("Encerrar teste", () => runTestAction(id, "stop", stop), true);
+      stop.disabled = testActionsInFlight.has(id);
+      actions.append(stop);
+    }
+    return el("article", { class: "site-card" }, [
+      el("span", { class: "badge" + (active ? " published" : ""), text: active ? "Site de teste · sem cobrança" : "Teste encerrado" }),
+      el("h2", { text: site.name || "Sem nome" }),
+      el("small", { text: active ? "Disponível até " + expiry + " (Brasília). Quem tiver o link pode abrir. Use só dados fictícios." : "Fora do ar. O histórico é mantido. Para testar novamente, crie outro rascunho." }),
       actions,
     ]);
   }
@@ -217,6 +270,14 @@
   $("#user-email").textContent = user.email || "";
   $("#logout-button").addEventListener("click", () => AF.signOut());
 
+  async function loadTestPermission() {
+    if (spark || !user.emailVerified) return;
+    try {
+      const { data } = await AF.functions.httpsCallable("manageTestPublication")({ action: "status" });
+      if (data?.allowed === true) { canPublishTest = true; render(); }
+    } catch { /* Opcional: não interfere no painel nem no pagamento normais. */ }
+  }
+  void loadTestPermission();
   function updateVerifyBanner() {
     $("#verify-banner").hidden = user.emailVerified;
     $("#verify-email").textContent = user.email || "";
@@ -235,6 +296,7 @@
       await user.reload();
       await user.getIdToken(true); // atualiza o claim email_verified usado pelas Cloud Functions
       updateVerifyBanner();
+      void loadTestPermission();
       say(user.emailVerified ? "E-mail confirmado!" : "Ainda não confirmado. Clique no link do e-mail e tente de novo.");
     } catch (err) {
       say(AF.mapAuthError(err));

@@ -23,6 +23,9 @@
     let catalog = [];
     let submitting = false;
     let confirmed = false;
+    let businessPhone = '';
+    let businessWhatsApp = false;
+    const whatsappHref = text => `https://wa.me/${businessPhone}?text=${encodeURIComponent(text)}`;
     function clearTimes(label) { time.replaceChildren(new Option(label, '')); submit.disabled = true; }
     async function loadSlots() {
       const current = ++sequence;
@@ -47,11 +50,25 @@
     list.replaceChildren();
     try {
       const data = await call('getBookingAvailability', { slug });
-      if (/^55\d{10,11}$/.test(data.contactPhone || '')) {
+      if (typeof data.contactPhone === 'string' && /^55\d{10,11}$/.test(data.contactPhone)) {
+        businessPhone = data.contactPhone;
+        businessWhatsApp = data.whatsappEnabled === true;
         const contact = document.getElementById('business-contact-link');
-        contact.href = 'tel:+' + data.contactPhone;
-        contact.textContent = '+' + data.contactPhone;
+        contact.href = 'tel:+' + businessPhone;
+        contact.textContent = '+' + businessPhone;
         document.getElementById('business-contact').hidden = false;
+        if (businessWhatsApp) {
+          document.getElementById('business-whatsapp-link').href = whatsappHref('Olá! Vim pelo seu site e gostaria de tirar uma dúvida.');
+          document.getElementById('business-whatsapp').hidden = false;
+        }
+      }
+      if (typeof data.publicAddress === 'string' && data.publicAddress.trim() && data.publicAddress.length <= 180) {
+        document.getElementById('business-address').textContent = data.publicAddress;
+        const map = new URL('https://www.google.com/maps/dir/');
+        map.searchParams.set('api', '1');
+        map.searchParams.set('destination', data.publicAddress);
+        document.getElementById('business-map-link').href = map.href;
+        document.getElementById('business-location').hidden = false;
       }
       if (!data.enabled) { message.textContent = 'O estabelecimento ainda não abriu a agenda online.'; form.hidden = true; return; }
       professionals = data.professionals || [];
@@ -94,29 +111,74 @@
     phone.addEventListener('input', () => validatePhone(false));
     phone.addEventListener('blur', () => validatePhone(!!phone.value || !!phoneNote.textContent));
     phone.addEventListener('invalid', () => validatePhone(true));
+    function showConfirmation(result, chosen, professionalName) {
+      const details = document.getElementById('booking-confirmation');
+      const parsedDate = typeof result.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(result.date) ? Date.parse(result.date) : NaN;
+      const validDate = Number.isFinite(parsedDate) && new Date(parsedDate).toISOString().slice(0, 10) === result.date;
+      const validTime = typeof result.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(result.time);
+      const code = typeof result.code === 'string' && /^[A-Z0-9]{1,24}$/.test(result.code) ? result.code : '';
+      const when = validDate && validTime ? `${result.date.split('-').reverse().join('/')} às ${result.time} (horário de Brasília)` : 'Não informado';
+      const serviceText = chosen?.name ? chosen.name + (professionalName ? ' · ' + professionalName : '') : 'Não informado';
+      document.getElementById('booking-confirmed-service').textContent = serviceText;
+      document.getElementById('booking-confirmed-when').textContent = when;
+      document.getElementById('booking-confirmed-code').textContent = code || 'Não informado';
+
+      if (businessPhone) {
+        const contact = document.getElementById('booking-confirmed-contact');
+        if (businessWhatsApp) {
+          contact.href = whatsappHref(code
+            ? `Olá! Gostaria de falar sobre minha reserva de código ${code}.`
+            : 'Olá! Gostaria de falar sobre minha reserva.');
+          contact.target = '_blank';
+          contact.rel = 'noopener noreferrer';
+          contact.textContent = 'Falar pelo WhatsApp';
+        } else {
+          contact.href = 'tel:+' + businessPhone;
+          contact.textContent = 'Ligar para o estabelecimento';
+        }
+        contact.hidden = false;
+        document.getElementById('business-contact').hidden = true;
+        document.getElementById('business-whatsapp').hidden = true;
+      }
+
+      const confirmation = [
+        'Reserva confirmada!', site?.name, `Serviço: ${serviceText}`, `Quando: ${when}`,
+        `Código: ${code || 'Não informado'}`
+      ].filter(Boolean).join('\n');
+      const copyStatus = document.getElementById('booking-copy-status');
+      document.getElementById('booking-copy-confirmation').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(confirmation); copyStatus.textContent = 'Confirmação copiada.'; }
+        catch (_) { copyStatus.textContent = 'Não foi possível copiar automaticamente. Selecione e copie os dados acima.'; }
+      });
+      form.hidden = true;
+      details.hidden = false;
+      message.textContent = 'Reserva confirmada!';
+      message.focus();
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       validatePhone(true);
       if (submitting || confirmed || !form.reportValidity() || !time.value) return;
+      const chosen = catalog.find(s => s.id === service.value);
+      const professionalName = professionals.find(p => p.id === professional.value)?.name;
       submitting = true;
       fields.disabled = true; message.textContent = 'Confirmando sua reserva…';
       try {
         const result = await call('createBooking', { slug, date: date.value, time: time.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}), name: document.getElementById('booking-name').value, phone: phone.value, consent: document.getElementById('booking-consent').checked, requestKey });
-        if (result.status !== 'confirmed') { message.textContent = 'Esta reserva foi cancelada. Recarregue a página para reservar novamente.'; return; }
-        const chosen = catalog.find(s => s.id === service.value);
-        message.textContent = `Reserva confirmada!\n${site.name} — ${chosen.name}${professional.value ? ' · ' + professionals.find(p => p.id === professional.value)?.name : ''}\n${result.date.split('-').reverse().join('/')} às ${result.time} (horário de Brasília).\nCódigo: ${result.code}\nGuarde esta confirmação. Para alterar ou cancelar, fale com o estabelecimento. Nenhum pagamento foi realizado por este formulário.`;
-        form.hidden = true;
+        if (result?.status === 'cancelled') {
+          confirmed = true;
+          form.hidden = true;
+          message.textContent = 'Esta reserva foi cancelada. Recarregue a página para reservar novamente.';
+          message.focus();
+          return;
+        }
+        if (result?.status !== 'confirmed') {
+          message.textContent = 'Não recebemos a confirmação. Tente novamente com os mesmos dados.';
+          fields.disabled = false;
+          return;
+        }
         confirmed = true;
-        const confirmation = message.textContent;
-        const copy = document.createElement('button');
-        copy.type = 'button'; copy.textContent = 'Copiar confirmação';
-        const copyStatus = document.createElement('p'); copyStatus.setAttribute('role', 'status');
-        copy.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(confirmation); copyStatus.textContent = 'Confirmação copiada. Guarde onde preferir.'; }
-          catch (_) { copyStatus.textContent = 'Não foi possível copiar automaticamente. Selecione e copie o texto da confirmação acima.'; }
-        });
-        message.after(copy, copyStatus);
-        message.focus();
+        showConfirmation(result, chosen, professionalName);
       } catch (err) {
         if (err.code === 'functions/already-exists') {
           const refreshed = await loadSlots();

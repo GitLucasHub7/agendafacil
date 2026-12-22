@@ -7,6 +7,57 @@
   let loadedSettings = false;
   let sequence = 0;
   let blockedDates = [];
+  let dateOverrides = [];
+  function renderSpecialHours() {
+    const list = $('#special-hours-list');
+    list.replaceChildren();
+    for (const item of [...dateOverrides].sort((a, b) => a.date.localeCompare(b.date))) {
+      const label = item.date.split('-').reverse().join('/');
+      const row = node('li');
+      const disabledDate = blockedDates.includes(item.date);
+      row.append(node('span', label + ' · ' + item.start + ' às ' + item.end + (disabledDate ? ' (folga: não recebe reservas)' : '')));
+      const adjust = node('button', 'Editar');
+      adjust.type = 'button'; adjust.className = 'subtle-button';
+      adjust.setAttribute('aria-label', 'Editar horário de ' + label);
+      adjust.addEventListener('click', () => {
+        $('#special-date').value = item.date; $('#special-start').value = item.start; $('#special-end').value = item.end;
+        $('#add-special-hours').textContent = 'Atualizar horário';
+        $('#special-start').focus();
+      });
+      const remove = node('button', 'Remover');
+      remove.type = 'button'; remove.className = 'subtle-button';
+      remove.setAttribute('aria-label', 'Remover horário de ' + label);
+      remove.addEventListener('click', () => {
+        dateOverrides = dateOverrides.filter(entry => entry.date !== item.date);
+        renderSpecialHours();
+        $('#special-hours-status').textContent = 'Horário removido da lista. Clique em Salvar alterações.';
+        $('#special-date').focus();
+      });
+      const buttons = node('span'); buttons.className = 'special-hours-actions';
+      buttons.append(adjust, remove); row.append(buttons); list.append(row);
+    }
+  }
+  function addSpecialHours() {
+    const targetDate = $('#special-date'), status = $('#special-hours-status');
+    const value = targetDate.value, start = $('#special-start').value, end = $('#special-end').value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < agendaDay.format(new Date())) {
+      status.textContent = 'Escolha hoje ou uma data futura.'; targetDate.focus(); return;
+    }
+    if (!validTime(start) || !validTime(end) || end <= start) {
+      status.textContent = 'Preencha a abertura e um fechamento posterior.'; $('#special-start').focus(); return;
+    }
+    const existing = dateOverrides.some(item => item.date === value);
+    if (!existing && dateOverrides.length >= 30) { status.textContent = 'Máximo de 30 datas. Remova uma antes de adicionar.'; return; }
+    dateOverrides = [...dateOverrides.filter(item => item.date !== value), { date: value, start, end }];
+    renderSpecialHours();
+    status.textContent = blockedDates.includes(value) ? 'A data está marcada como folga. Remova a folga para liberar reservas.' : 'Horário incluído. Clique em Salvar alterações.';
+    targetDate.value = ''; $('#special-start').value = ''; $('#special-end').value = '';
+    $('#add-special-hours').textContent = 'Adicionar horário'; targetDate.focus();
+  }
+  $('#add-special-hours').addEventListener('click', addSpecialHours);
+  for (const id of ['#special-date', '#special-start', '#special-end']) $(id).addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); addSpecialHours(); }
+  });
   function renderDaysOff() {
     const list = $('#days-off-list'); list.replaceChildren();
     $('#days-off-empty').hidden = blockedDates.length > 0;
@@ -16,7 +67,7 @@
       const remove = node('button', 'Remover'); remove.type = 'button'; remove.className = 'subtle-button';
       remove.setAttribute('aria-label', 'Remover folga de ' + label);
       remove.addEventListener('click', () => {
-        blockedDates = blockedDates.filter(date => date !== value); renderDaysOff();
+        blockedDates = blockedDates.filter(date => date !== value); renderDaysOff(); renderSpecialHours();
         $('#day-off-status').textContent = 'Dia removido da lista. Clique em Salvar alterações para confirmar.';
         $('#day-off-date').focus();
       });
@@ -28,7 +79,7 @@
     if (!input.reportValidity() || !/^\d{4}-\d{2}-\d{2}$/.test(value)) { status.textContent = 'Escolha uma data no calendário antes de adicionar.'; input.focus(); return; }
     if (blockedDates.includes(value)) { status.textContent = 'Esse dia já está na lista de folgas.'; return; }
     if (blockedDates.length >= 90) { status.textContent = 'Você pode cadastrar até 90 datas. Remova uma data antiga para adicionar outra.'; return; }
-    blockedDates.push(value); renderDaysOff(); input.value = '';
+    blockedDates.push(value); renderDaysOff(); renderSpecialHours(); input.value = '';
     status.textContent = 'Dia adicionado à lista. Clique em Salvar alterações para confirmar.'; input.focus();
   }
   $('#add-day-off').addEventListener('click', addDayOff);
@@ -141,8 +192,11 @@
         $('#booking-enabled').checked = data.settings.enabled;
         $('#slot-interval').value = String(data.settings.slotInterval || 15);
         $('#contact-phone').value = data.settings.contactPhone || '';
+        $('#whatsapp-enabled').checked = data.settings.whatsappEnabled === true;
         $('#weekday-options').querySelectorAll('input').forEach(input => { input.checked = data.settings.days.includes(Number(input.value)); });
+        $('#public-address').value = data.settings.publicAddress || '';
         blockedDates = [...data.settings.blockedDates]; renderDaysOff();
+        dateOverrides = [...(data.settings.dateOverrides || [])]; renderSpecialHours();
         services.replaceChildren(); data.settings.services.forEach(serviceRow); loadedSettings = true;
       }
       const activeCount = data.bookings.filter(b => b.status === 'confirmed').length;
@@ -196,6 +250,7 @@
   if (!siteId || !/^[A-Za-z0-9]{10,40}$/.test(siteId)) { message.textContent = 'Abra a agenda pelo painel de sites.'; return; }
   await AF.requireUser();
   date.value = agendaDay.format(new Date());
+  $('#special-date').min = date.value;
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   let requestedDate = date.value;
   function dateChanged() {
@@ -209,11 +264,18 @@
   $('#add-service').addEventListener('click', () => { if (services.children.length >= 12) { message.textContent = 'Máximo de 12 serviços.'; return; } serviceRow(); });
   $('#settings-form').addEventListener('submit', async event => {
     event.preventDefault();
+    if ($('#special-date').value || $('#special-start').value || $('#special-end').value) {
+      const status = $('#special-hours-status');
+      status.textContent = 'Adicione ou atualize a data especial antes de salvar. Para descartar, limpe os três campos.';
+      $('#add-special-hours').focus();
+      return;
+    }
     const button = $('#save-settings'); button.disabled = true;
     try {
       const items = [...services.children].map(row => ({ name: row.querySelector('[data-field=name]').value, duration: Number(row.querySelector('[data-field=duration]').value), priceCents: Math.round(Number(row.querySelector('[data-field=price]').value) * 100) }));
-      await call('saveSettings', { settings: { slotInterval: Number($('#slot-interval').value), enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: [...blockedDates].sort(), services: items } });
+      await call('saveSettings', { settings: { slotInterval: Number($('#slot-interval').value), enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, whatsappEnabled: $('#whatsapp-enabled').checked, publicAddress: $('#public-address').value, dateOverrides, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: [...blockedDates].sort(), services: items } });
       $('#day-off-status').textContent = 'Dias de folga salvos.';
+      $('#special-hours-status').textContent = 'Horários especiais salvos.';
       updateState($('#booking-enabled').checked);
       message.textContent = 'Configurações salvas. A agenda ficará disponível no site publicado.';
     } catch (err) { showError(err); } finally { button.disabled = false; }

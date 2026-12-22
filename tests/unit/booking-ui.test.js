@@ -43,7 +43,7 @@ test('equipe exige escolha de profissional e envia a escolha na reserva', async 
   p.doc.querySelector('#booking-name').value = 'Cliente'; p.doc.querySelector('#booking-phone').value = '11999999999'; p.doc.querySelector('#booking-consent').checked = true;
   p.doc.querySelector('#booking-form').dispatchEvent(new p.w.Event('submit', { cancelable: true })); await p.tick();
   assert.equal(p.calls.callable.find(([name]) => name === 'createBooking')[1].professionalId, 'ana');
-  assert.match(p.doc.querySelector('#booking-message').textContent, /Ana/);
+  assert.match(p.doc.querySelector('#booking-confirmed-service').textContent, /Ana/);
 });
 
 test('carregamento e mensagem de site inexistente desaparecem quando ocultados', async t => {

@@ -39,3 +39,13 @@
   .appointment { padding: 12px; gap: 10px; }
   .agenda-nav { flex-wrap: wrap; }
 }
+
+/* Datas especiais usam a mesma escala tipográfica do restante da agenda. */
+.special-hours-fields{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr)) auto;gap:.6rem;align-items:end}
+.special-hours-fields label{display:grid;gap:.3rem;min-width:0}
+.special-hours-fields input{font:inherit;font-size:1rem;min-width:0;width:100%;box-sizing:border-box}
+.special-hours-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+@media(max-width:670px){
+ .special-hours-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .special-hours-fields label:first-child,.special-hours-fields>button{grid-column:1/-1}
+}

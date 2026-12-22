@@ -9,6 +9,7 @@
     const snap = await AF.db.collection('sites').doc(siteId).get();
     if (!snap.exists || snap.data().ownerUid !== user.uid) throw new Error('Site não encontrado na sua conta.');
     $('#payment-site').textContent = snap.data().name || 'Seu site';
+    if (snap.data().testPublication) { say('Sites de teste não têm cobrança. Volte a Meus sites.'); return; }
     // Records are owner-readable; the server, never this page, creates acceptance timestamps.
     if (snap.data().subscriptionId) {
       try {

@@ -34,6 +34,7 @@
       </div>
     </div>
 
+    <p id="test-site-notice" hidden style="padding:12px;text-align:center;background:#fff1c2;color:#332600">Site de teste. Use apenas dados fictícios; não faça pagamentos.</p>
     <article class="site-preview" id="site-preview" hidden>
       <div class="preview-site-nav"><div class="preview-logo" id="preview-logo"><span id="preview-logo-content">M</span></div><strong id="preview-name-nav"></strong><a class="site-nav-book" href="#booking-box">Agendar horário</a></div>
       <div class="preview-hero"><p id="preview-segment-label"></p><h3 id="preview-title"></h3><span id="preview-subtitle"></span><button id="hero-cta">Agendar agora <b>→</b></button></div>
@@ -59,7 +60,22 @@
         </fieldset>
       </form>
       <p id="booking-message" role="status" tabindex="-1">Carregando agenda…</p>
+      <div id="booking-confirmation" class="booking-confirmation" hidden>
+        <dl aria-label="Dados da reserva">
+          <div><dt>Serviço</dt><dd id="booking-confirmed-service"></dd></div>
+          <div><dt>Quando</dt><dd id="booking-confirmed-when"></dd></div>
+          <div><dt>Código da reserva</dt><dd id="booking-confirmed-code"></dd></div>
+        </dl>
+        <div class="booking-confirmation-actions">
+          <button id="booking-copy-confirmation" class="secondary" type="button">Copiar confirmação</button>
+          <a id="booking-confirmed-contact" class="booking-contact-button" hidden>Falar com o estabelecimento</a>
+        </div>
+        <p id="booking-copy-status" class="muted" role="status"></p>
+        <p class="muted">Precisa remarcar ou cancelar? Fale com o estabelecimento. A reserva não é alterada automaticamente. Nenhum pagamento foi feito neste formulário.</p>
+      </div>
       <p id="business-contact" hidden>Para dúvidas, remarcação ou cancelamento: <a id="business-contact-link">Ligar para o estabelecimento</a></p>
+      <p id="business-whatsapp" hidden><a id="business-whatsapp-link" class="booking-contact-button" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a></p>
+      <p id="business-location" hidden><span id="business-address"></span> <a id="business-map-link" target="_blank" rel="noopener noreferrer">Como chegar</a></p>
       <p class="muted"><a href="/suporte.html">Suporte da plataforma</a> · <a href="/privacidade.html">Privacidade e seus dados</a></p>
     </section>
       <div class="preview-footer"><span id="preview-footer-logo"></span><b id="preview-footer-name"></b><small>Feito com AgendaFácil</small></div>

@@ -6,6 +6,7 @@ const firebaseReady = AF.ready;
 let currentUser = null;
 let currentSiteId = null;
 let currentSlug = null;
+let testPublication = null;
 let hasUnpublishedChanges = false;
 let savePromise = Promise.resolve();
 let saveTimer = null;
@@ -77,6 +78,22 @@ function updateBuilderControls() {
   $("#work-start").value = config.start;
   $("#work-end").value = config.end;
   $("#work-interval").value = config.interval;
+  const minuteOf = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const showTime = minute => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+  const step = Number(config.interval);
+  const minutes = minuteOf(config.start);
+  const examples = [minutes, minutes + step, minutes + 2 * step].filter(minute => minute < minuteOf(config.end));
+  setText("#work-preview-example", examples.length ? "Exemplo: " + examples.map(showTime).join(" · ") : "");
+  updateAgendaLink();
+}
+
+function updateAgendaLink() {
+  const link = $("#hours-agenda-link");
+  const hasAgenda = AF.mode === "blaze" && Boolean(currentSiteId);
+  link.hidden = !hasAgenda;
+  $("#hours-agenda-label").hidden = hasAgenda;
+  if (hasAgenda) link.href = "agenda.html?site=" + encodeURIComponent(currentSiteId) + "#configuracoes";
+  else link.removeAttribute("href");
 }
 
 function showStep(step) {
@@ -109,9 +126,12 @@ function updateConfig(partial) {
   }
   const next = { ...config, ...partial };
   if (('start' in partial || 'end' in partial) && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(next.end) || next.end <= next.start)) {
-    showToast('Escolha um horário final depois do inicial.');
+    const message = "Escolha um horário de fechamento depois da abertura.";
+    setText("#work-hours-error", message);
+    showToast(message);
     updateBuilderControls(); return;
   }
+  if ("start" in partial || "end" in partial) setText("#work-hours-error", "");
   config = next;
   if (hasValidName() && $("#business-name").hasAttribute("aria-invalid")) {
     $("#business-name").removeAttribute("aria-invalid");
@@ -133,6 +153,12 @@ function showToast(message) {
 function updatePublicationState() {
   const button = $("#publish-button");
   const banner = $("#published-banner");
+  if (testPublication && (testPublication.ended || testPublication.expiresAtMs <= Date.now())) {
+    button.textContent = "Teste encerrado";
+    button.disabled = true;
+    if (banner) { banner.hidden = false; banner.textContent = "O link temporário está fora do ar. Crie um novo rascunho para outro teste."; }
+    return;
+  }
   if (!config.published) {
     if (banner) banner.hidden = true;
     return;
@@ -155,7 +181,10 @@ async function publishChanges() {
   try {
     clearTimeout(saveTimer);
     await saveDraft();
-    const result = await window.AgendaFacilRender.withTimeout(functionsClient.httpsCallable("publishChanges")({ siteId: currentSiteId }), 20000, "tempo esgotado publicando");
+    const publish = testPublication
+      ? functionsClient.httpsCallable("manageTestPublication")({ action: "refresh", siteId: currentSiteId })
+      : functionsClient.httpsCallable("publishChanges")({ siteId: currentSiteId });
+    const result = await window.AgendaFacilRender.withTimeout(publish, 20000, "tempo esgotado publicando");
     hasUnpublishedChanges = Boolean(result.data.hasUnpublishedChanges);
     showToast("Alterações publicadas!");
   } catch (err) {
@@ -214,7 +243,7 @@ function saveDraft() {
     setSaveStatus("Salvando…");
     const data = await persistDraft();
     currentSiteId = data.siteId;
-    currentSlug = data.slug;
+    currentSlug = testPublication?.slug || data.slug;
     if (config.published) {
       hasUnpublishedChanges = Boolean(data.hasUnpublishedChanges);
       updatePublicationState();
@@ -225,6 +254,7 @@ function saveDraft() {
     const status = $("#save-status");
     if (status) status.title = "";
     setSaveStatus("Salvo ✓");
+    updateAgendaLink();
     return data;
   });
   savePromise.catch(reportSaveError);
@@ -261,6 +291,10 @@ const SPARK_PUBLISH_MESSAGE = "Seu rascunho está salvo. Publicar o site e assin
 async function openCheckout() {
   if (AF.mode === "spark") {
     showToast(SPARK_PUBLISH_MESSAGE);
+    return;
+  }
+  if (testPublication && (testPublication.ended || testPublication.expiresAtMs <= Date.now())) {
+    updatePublicationState();
     return;
   }
   if (config.published) return publishChanges();
@@ -359,6 +393,15 @@ function bindEvents() {
   $("#work-start").addEventListener("change", event => updateConfig({ start: event.target.value }));
   $("#work-end").addEventListener("change", event => updateConfig({ end: event.target.value }));
   $("#work-interval").addEventListener("change", event => updateConfig({ interval: event.target.value }));
+  $("#hours-agenda-link").addEventListener("click", async event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || !hasValidName() || !currentSiteId) return;
+    event.preventDefault();
+    clearTimeout(saveTimer);
+    try {
+      await saveDraft();
+      AF.go("agenda.html?site=" + encodeURIComponent(currentSiteId) + "#configuracoes");
+    } catch { /* Preserva o editor e o erro de salvamento se não der para salvar. */ }
+  });
 
   $("#next-button").addEventListener("click", () => {
     if (currentStep === 1 && !hasValidName()) {
@@ -415,7 +458,8 @@ async function loadSiteFromUrl() {
   config = { ...defaultConfig, ...siteFieldsOf(data), published: Boolean(data.published) };
   hasUnpublishedChanges = Boolean(data.published) && data.publishedHash !== data.contentHash;
   currentSiteId = id;
-  currentSlug = data.slug || null;
+  testPublication = data.testPublication || null;
+  currentSlug = testPublication?.slug || data.slug || null;
 }
 
 async function init() {
