@@ -477,3 +477,49 @@ test('Ver prévia permite voltar à revisão sem abrir contratação ou publicar
   assert.equal(find('#checkout-modal').open, false);
   assert.ok(page.calls.callable.every(([name]) => name === 'saveSite'));
 });
+
+test('entrada pelo site abre cadastro, mostra e oculta a senha e valida e-mail localmente', async t => {
+  const page = await loadPage('login.html', {
+    scripts: ['firebase-config.js', 'auth-shared.js', 'login.js'], config: VALID,
+    url: 'http://localhost/login.html?cadastro=1&next=editor.html', state: {}
+  });
+  t.after(() => page.w.close());
+  const get = id => page.doc.getElementById(id);
+  assert.equal(get('form-signup').hidden, false);
+  const toggle = page.doc.querySelector('[aria-controls="signup-password"]');
+  toggle.click();
+  assert.equal(get('signup-password').type, 'text');
+  get('tab-signin').click();
+  assert.equal(get('signup-password').type, 'password');
+  get('tab-signup').click();
+  get('signup-email').value = 'incorreto';
+  get('form-signup').dispatchEvent(new page.w.Event('submit', {cancelable:true}));
+  assert.equal(page.doc.activeElement, get('signup-email'));
+  assert.equal(page.calls.signUp.length, 0);
+});
+
+test('retorno do e-mail libera a escolha sem publicar nem iniciar pagamento', async t => {
+  const user = { ...unverifiedUser, emailVerified: false };
+  const page = await loadPage('editor.html', { scripts: EDITOR, config: VALID, state: editorState(user) });
+  t.after(() => page.w.close());
+  await page.tick();
+  typeName(page);
+  const get = id => page.doc.getElementById(id);
+  for (let step = 1; step < 4; step++) get('next-button').click();
+  assert.equal(get('next-button').hidden, true);
+  get('publish-button').click();
+  await page.tick(50);
+  get('check-verification').click();
+  await page.tick();
+  assert.match(get('verification-status').textContent, /Ainda não confirmado/);
+  let refreshed = false;
+  page.w.AF.auth.currentUser.reload = async function () { this.emailVerified = true; };
+  page.w.AF.auth.currentUser.getIdToken = async force => { refreshed = force; };
+  page.w.dispatchEvent(new page.w.Event('focus'));
+  await page.tick();
+  assert.equal(refreshed, true);
+  assert.equal(get('start-subscription').disabled, false);
+  assert.equal(get('verify-notice').hidden, true);
+  assert.equal(page.navigations.length, 0);
+  assert.equal(callsOf(page, 'createSubscription').length, 0);
+});

@@ -280,6 +280,32 @@ function scheduleSave() {
   saveTimer = setTimeout(() => { saveDraft().catch(() => {}); }, 2000);
 }
 
+let checkingEmail = false;
+async function checkEmail(manual = false) {
+  if (!currentUser || checkingEmail || !$("#checkout-modal").open) return;
+  checkingEmail = true;
+  const status = $("#verification-status");
+  const button = $("#check-verification");
+  button.disabled = true;
+  status.textContent = "Conferindo…";
+  try {
+    await currentUser.reload();
+    if (currentUser.emailVerified) {
+      await currentUser.getIdToken(true);
+      status.textContent = "";
+      updateVerifyNotice();
+      if ($("#checkout-modal").open) $("#start-subscription").focus();
+    } else {
+      status.textContent = manual ? "Ainda não confirmado. Abra o link do e-mail e tente novamente." : "";
+    }
+  } catch {
+    status.textContent = "Não foi possível conferir agora. Verifique a conexão e tente novamente.";
+  } finally {
+    checkingEmail = false;
+    button.disabled = false;
+  }
+}
+
 function updateVerifyNotice() {
   const needs = Boolean(currentUser) && !currentUser.emailVerified;
   $("#verify-notice").hidden = !needs;
@@ -321,7 +347,9 @@ async function openCheckout() {
     }
     $("#payer-email").value = currentUser.email || "";
     updateVerifyNotice();
+    $("#verification-status").textContent = "";
     $("#checkout-modal").showModal();
+    if (!currentUser.emailVerified) void checkEmail();
   } catch (err) {
     // saveDraft já mostrou a causa (reportSaveError); aqui só garantimos o registro no console.
     console.error(err);
@@ -490,9 +518,22 @@ async function init() {
     showToast("Não consegui abrir esse site agora.");
   }
   $("#logout-button").addEventListener("click", () => AF.signOut());
-  $("#resend-verification").addEventListener("click", async () => {
-    try { await currentUser.sendEmailVerification(); showToast("E-mail de confirmação reenviado."); }
-    catch (err) { showToast(AF.mapAuthError(err)); }
+  $("#check-verification").addEventListener("click", () => checkEmail(true));
+  function resumeVerification() {
+    if (!document.hidden && !$("#verify-notice").hidden) void checkEmail();
+  }
+  window.addEventListener("focus", resumeVerification);
+  window.addEventListener("pageshow", resumeVerification);
+  document.addEventListener("visibilitychange", resumeVerification);
+  $("#resend-verification").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const status = $("#verification-status");
+    button.disabled = true;
+    try {
+      await currentUser.sendEmailVerification();
+      status.textContent = "E-mail de confirmação reenviado.";
+    } catch (err) { status.textContent = AF.mapAuthError(err); }
+    finally { button.disabled = false; }
   });
   updateBuilderControls();
   renderPreview();

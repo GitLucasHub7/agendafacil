@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="auth.css" />
   </head>
-  <body class="auth-body">
+  <body class="auth-body access-page">
     <main class="auth-shell">
       <section class="auth-card" aria-labelledby="auth-title">
         <a href="/" class="app-brand" aria-label="AgendaFácil, início"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a>
@@ -34,15 +34,16 @@
 
         <form class="auth-form" id="form-signup" hidden novalidate>
           <label>E-mail<input id="signup-email" type="email" autocomplete="email" required /></label>
-          <label>Senha (mínimo 8 caracteres)<input id="signup-password" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <label>Senha<input id="signup-password" aria-describedby="password-hint" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <small id="password-hint" role="status">Use pelo menos 8 caracteres.</small>
           <label>Repita a senha<input id="signup-password2" type="password" autocomplete="new-password" minlength="8" required /></label>
-          <p class="lead">Criar a conta não inicia uma cobrança. Antes de se cadastrar, leia os <a href="/termos.html" target="_blank" rel="noopener">termos do serviço</a> e saiba como seus dados são usados na <a href="/privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p><button class="auth-primary" type="submit">Criar minha conta</button>
+          <p class="lead">Antes de se cadastrar, leia os <a href="/termos.html" target="_blank" rel="noopener">termos do serviço</a> e saiba como seus dados são usados na <a href="/privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p><button class="auth-primary" type="submit">Criar minha conta</button>
         </form>
 
         <form class="auth-form" id="form-reset" hidden novalidate>
           <label>E-mail da sua conta<input id="reset-email" type="email" autocomplete="email" required /></label>
           <button class="auth-primary" type="submit">Enviar link de recuperação</button>
-          <button class="auth-link" type="button" id="goto-signin">Voltar para entrar</button>
+          <button class="auth-link" type="button" id="goto-signin">Voltar ao login</button>
         </form>
       </section>
       <p><a href="/suporte.html">Suporte</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Uso do serviço</a></p>

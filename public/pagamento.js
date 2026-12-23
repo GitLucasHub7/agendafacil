@@ -28,7 +28,7 @@
     const buttons = [$('#pay-recurring'), $('#pay-manual')];
     async function pay(billingMode) {
       if (busy) return;
-      if (!$('#accept-terms').checked) { say('Leia e aceite os termos antes de continuar.'); return; }
+      if (!$('#accept-terms').checked) { say('Leia e aceite os termos antes de continuar.'); $('#accept-terms').focus(); return; }
       busy = true; buttons.forEach(b => { b.disabled = true; }); say('Preparando seu pagamento…');
       try {
         await user.reload(); await user.getIdToken(true);

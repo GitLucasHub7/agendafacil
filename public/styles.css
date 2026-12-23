@@ -52,3 +52,6 @@
 #review-preview + .publish-button { margin-top:10px; }
 #business-name-error { margin:6px 0 0; color:#842c23; font-size:14px; }
 #business-name-error:empty { margin:0; }
+
+/* O estilo do botão não deve sobrepor o estado do passo final. */
+.next-button[hidden],.back-button[hidden]{display:none}

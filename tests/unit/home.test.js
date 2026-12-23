@@ -11,6 +11,7 @@ test('página inicial apresenta o produto sem redirecionar ou exigir Firebase', 
   assert.match(p.doc.querySelector('.early-price').textContent,/21,90/);
   assert.equal(p.doc.querySelector('meta[property="og:image"]').content,'https://agendafacil-online.web.app/agenda-social.jpg');
   assert.ok(p.doc.querySelector('a[href="painel.html"]'));
-  assert.ok(p.doc.querySelector('a[href="editor.html"]'));
+  assert.equal(p.doc.querySelectorAll('a[href="login.html?cadastro=1&next=editor.html"]').length, 3);
+  assert.match(p.doc.querySelector('#plano').textContent, /12 profissionais/);
   assert.equal(p.w.location.pathname, '/index.html');
 });

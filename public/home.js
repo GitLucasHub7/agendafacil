@@ -69,7 +69,7 @@
     }
     function done(){
       stage('Simulação concluída');summary();
-      const link=elem('a','Criar meu site','button');link.href='editor.html';
+      const link=elem('a','Criar meu site','button');link.href='login.html?cadastro=1&next=editor.html';
       panel.append(elem('p','Em uma agenda aberta, o profissional veria a reserva no painel. Aqui, nenhum horário foi ocupado.'),link,action('Testar novamente',services,'back'));
     }
     dialog.showModal();services();

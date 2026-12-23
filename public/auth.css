@@ -83,3 +83,30 @@
 .staff-secondary #new-site{background:transparent;border-color:transparent;color:#51438b;text-decoration:underline;padding:0;min-height:44px;font-size:14px}
 .panel-user{min-width:0;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:400px){#my-team-links{grid-template-columns:minmax(0,1fr)}}
+
+/* Acesso e recuperação */
+.access-page{background:linear-gradient(165deg,#edf3e8 0%,#f8f6f0 58%,#f4efe4);--purple:#284d3e;--muted:#5c635c}
+.access-page .auth-shell{grid-template-columns:minmax(0,1fr);padding:clamp(16px,5vh,64px) 14px}
+.access-page .auth-card{border-radius:22px;background:#fffefa;padding:clamp(18px,5vw,34px);box-shadow:0 14px 42px #2b423610}
+.access-page .auth-card h1{font-size:clamp(26px,7vw,34px);letter-spacing:-.04em;margin:22px 0 6px;color:#243e32}
+.access-page .lead{line-height:1.5}
+.access-page .auth-tabs{border:0;background:#eff2ec;border-radius:13px;padding:4px;gap:0}
+.access-page .auth-tabs button{border:none;border-radius:10px;min-height:46px;font-size:14px}
+.access-page .auth-tabs button[aria-selected=true]{color:white;background:var(--purple)}
+.access-page .auth-form label{font-size:14px;color:#2b4137}
+.access-page .auth-form input{width:100%;min-width:0;box-sizing:border-box;min-height:48px;font-size:16px;border-radius:10px}
+.access-page .auth-form input[aria-invalid=true]{border-color:#a33729}
+.access-page .auth-primary{border-radius:11px;min-height:50px;font-size:15px}
+.access-page .auth-link{min-height:44px;font-size:14px}
+.access-page .auth-message{border-radius:10px;line-height:1.5;margin:0}
+.access-page .auth-form .lead{font-size:13px;margin:0}
+.access-page .auth-form a,.access-page .auth-shell>p a{color:#284d3e;text-underline-offset:3px}
+.secret-field{position:relative;min-width:0}
+.secret-field input{padding-right:82px}
+.secret-field button{position:absolute;right:2px;bottom:2px;height:44px;min-width:76px;background:transparent;border:0;color:#285442;font:700 13px var(--body-font);cursor:pointer}
+#password-hint,#password-match{margin-top:-7px;color:#575c55;font-size:13px}
+#password-match:empty{display:none}
+#password-match:not(.met){color:#963227}
+#password-hint.met,#password-match.met{color:#276040;font-weight:600}
+.access-page .auth-shell>p{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0;font-size:14px}
+.access-page .auth-shell>p a{display:inline-flex;align-items:center;min-height:44px}
