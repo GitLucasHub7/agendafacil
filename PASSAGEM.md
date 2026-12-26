@@ -1,3 +1,9 @@
+## Publicação aprovada — cancelamento e conta
+
+Versão f4e9e1d na main e no AgendaFácil. Hosting 4b4f9a96efa7107c com 13 arquivos da revisão e 29 preservados. As cinco funções customerBooking, createBooking, manageBookings, getBookingAvailability e deleteAccount estão ativas com App Check habilitado. Os pacotes preservam os demais arquivos específicos de cada função em produção. A configuração de cancelamento online permanece desligada por padrão.
+
+Conferidos os cinco pacotes publicados, a pré-verificação HTTP da nova função (204) e 19 arquivos do Hosting. Os fluxos de reservas e conta passaram com os arquivos conferidos em Chrome e WebKit a 320, 390, 430 e 1366 px com dados e operações simulados. Sem chamada de negócio real, movimentação financeira ou alteração de dados de clientes. A pré-verificação não comprova uma transação com App Check em aparelho físico. Permanecem os limites de retenção e concorrência da exclusão em etapas descritos abaixo. As orientações de pré-publicação a seguir são históricas.
+
 ## Revisão local — cancelamento pelo cliente e encerramento de conta
 
 Base Git 5296c54. Alterações locais, sem deploy, push, transações reais ou mudanças nos dados publicados. As anotações de lançamento abaixo são históricas.
