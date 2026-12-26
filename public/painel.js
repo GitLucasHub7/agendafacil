@@ -11,6 +11,50 @@
   const spark = AF.mode === "spark";
   let canPublishTest = false;
   const testActionsInFlight = new Set();
+  const paymentChecks = new Map();
+  let checkoutSite = null;
+  const lookupError = 'Não foi possível consultar o pagamento. Se já pagou, não pague de novo. Tente atualizar em instantes.';
+
+  function pendingMessage(mode, hint) {
+    if (hint === 'rejected') return mode === 'manual'
+      ? 'Tentativa recusada. Confira os dados no Mercado Pago antes de escolher outra forma de pagamento.'
+      : 'Tentativa recusada. Confira o cartão e as próximas tentativas no Mercado Pago antes de assinar novamente.';
+    if (hint === 'boleto') return 'Boleto aguardando compensação. Se já pagou, aguarde a confirmação. Não pague novamente.';
+    if (hint === 'pix') return 'Pix aguardando confirmação. Se já transferiu, não faça outro Pix.';
+    if (hint === 'card') return 'Cartão em análise. Aguarde a confirmação antes de tentar de novo.';
+    if (mode === 'manual') return 'Um mês sem renovação automática. Se pagou por boleto, aguarde a compensação. Se já pagou, não pague novamente.';
+    if (mode === 'recurring') return 'Assinatura com cartão. Aguardando a confirmação do primeiro pagamento. Não assine de novo se já confirmou.';
+    return 'Aguardando confirmação do Mercado Pago. Se já pagou, não pague novamente.';
+  }
+
+  async function refreshPayment(id) {
+    if (paymentChecks.get(id)?.busy) return;
+    const check = { busy: true, text: 'Consultando o pagamento…' };
+    paymentChecks.set(id, check);
+    const update = () => {
+      const box = document.getElementById('payment-check-' + id);
+      if (!box) return;
+      box.textContent = check.text;
+      box.classList.toggle('error', !!check.error);
+      box.closest('.site-card').querySelector('.refresh-payment').disabled = check.busy;
+    };
+    update();
+    try {
+      const { data } = await AF.functions.httpsCallable('syncSubscription')({ siteId: id });
+      if (!data?.status) throw Error();
+      check.error = data.paymentHint === 'rejected';
+      check.text = data.status === 'pending'
+        ? pendingMessage(subs.get(data.subscriptionId)?.billingMode, data.paymentHint)
+        : data.status === 'active' ? 'Pagamento confirmado. Atualizando o site…' : 'Confira a situação atual do site no painel.';
+    } catch (err) {
+      check.error = true;
+      check.text = err.code === 'functions/resource-exhausted'
+        ? 'Aguarde alguns segundos antes de atualizar novamente. Se já pagou, não pague de novo.' : lookupError;
+    } finally {
+      check.busy = false;
+      update();
+    }
+  }
 
   function say(text) {
     const el = $("#panel-message");
@@ -43,7 +87,7 @@
     const now = Date.now();
     const status = sub ? sub.status : "none";
     if (!sub || status === "none") return { label: "Rascunho", css: "", note: spark ? "Rascunho salvo na sua conta. Publicar exige Cloud Functions (plano Blaze)." : "Ainda sem assinatura.", kind: "draft" };
-    if (status === "pending") return { label: "Aguardando pagamento", css: "pending", note: "Conclua a assinatura no Mercado Pago. O site é publicado quando o primeiro pagamento for confirmado.", kind: "pending" };
+    if (status === "pending") return { label: "Aguardando pagamento", css: "pending", note: pendingMessage(sub.billingMode), kind: "pending" };
     if (status === 'active' && sub.billingMode === 'manual') return { label: 'Período pago', css: 'published', note: 'Pago até ' + dateOf(sub.currentPeriodEnd) + '. Sem renovação automática. Após o vencimento, pague um novo período pelo painel.', kind: 'manual_active' };
     if (status === "active") return { label: "Assinatura ativa", css: "published", note: `Paga até ${dateOf(sub.currentPeriodEnd)}. Próxima cobrança: ${dateOf(sub.nextPaymentDate || sub.currentPeriodEnd)}. Renovação automática pelo Mercado Pago.`, kind: "active" };
     if (status === "past_due") return { label: "Pagamento em atraso", css: "pending", note: `O Mercado Pago está tentando cobrar de novo. Seu site continua no ar até ${dateOf(sub.accessUntil)}; depois disso é suspenso.`, kind: "past_due" };
@@ -78,7 +122,7 @@
   }
 
   const setupCache = new Map();
-  function onboarding(id, publicUrl, paid) {
+  function onboarding(id, publicUrl, paid, confirmed) {
     const section = el('details',{class:'site-next-step','aria-label':'Preparar seu atendimento'});
     const title = el('summary',{text:'Conferindo a agenda…'});
     const steps = el('ul',{class:'setup-list','aria-live':'polite'});
@@ -117,7 +161,9 @@
         hint.textContent='Não foi possível conferir a agenda. Veja Receber agendamentos online em Configurar agenda.';
       } finally { refresh.disabled=false; }
     }
-    section.append(title,steps,hint,link,refresh,shared);
+    section.append(title,steps,hint);
+    if (!confirmed) section.append(link);
+    section.append(refresh,shared);
     load();
     return section;
   }
@@ -136,11 +182,13 @@
     const actions = el("div", { class: "site-actions" });
     const edit = () => el("a", { class: "btn secondary", href: `editor.html?site=${encodeURIComponent(id)}`, text: "Continuar editando" });
 
+    const confirmed = site.published && typeof site.publishedSlug === 'string' &&
+      ['active', 'manual_active'].includes(info.kind) && (checkoutSite === id || paymentChecks.has(id));
     let publicUrl = null;
     if (site.published && typeof site.publishedSlug === "string") {
       const path = `/s/${encodeURIComponent(site.publishedSlug)}`;
       publicUrl = `${location.origin}${path}`;
-      actions.append(el("a", { class: "btn", href: path, target: "_blank", rel: "noopener", text: "Abrir site" }));
+      if (!confirmed) actions.append(el("a", { class: "btn", href: path, target: "_blank", rel: "noopener", text: "Abrir site" }));
       actions.append(button("Copiar link", async () => {
         try { await navigator.clipboard.writeText(publicUrl); say("Link copiado."); } catch { say(publicUrl); }
       }, true));
@@ -160,7 +208,10 @@
     } else {
     if (info.kind === "pending") {
       actions.append(button('Escolher pagamento', () => subscribe(id)));
-      actions.append(button("Já paguei — atualizar", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }, true));
+      const refresh = button("Já paguei — atualizar", () => refreshPayment(id), true);
+      refresh.classList.add('refresh-payment');
+      refresh.disabled = !!paymentChecks.get(id)?.busy;
+      actions.prepend(refresh);
       if (!publicUrl) primary.append(edit());
     }
     if (info.kind === "active" || info.kind === "past_due") {
@@ -183,14 +234,23 @@
     }
     }
 
-    return el("article", { class: "site-card" }, [
+    const check = paymentChecks.get(id);
+    return el("article", { class: "site-card", id: 'site-card-' + id }, [
       el("span", { class: `badge ${info.css}`, text: info.label }),
       el("h2", { text: typeof site.name === "string" && site.name ? site.name : "Sem nome" }),
+      ...(confirmed ? [el('section',{class:'payment-confirmed'},[
+        el('strong',{role:'status',text:'Pagamento confirmado! Seu site está no ar.'}),
+        el('p',{text:'Confira seus horários e ative as reservas se a agenda ainda estiver fechada.'}),
+        el('a',{class:'btn',href:'agenda.html?site='+encodeURIComponent(id)+'#configuracoes',text:'Configurar minha agenda'}),
+        el('a',{class:'btn secondary',href:publicUrl,target:'_blank',rel:'noopener',text:'Ver meu site'})
+      ])] : []),
       primary,
       el("small", { text: `${R.getSegment(site).label} · endereço /s/${site.published ? site.publishedSlug || site.slug || "" : R.slugify(site.name)}` }),
       publicUrl ? el("a", { class: "site-url", href: publicUrl, target: "_blank", rel: "noopener", text: publicUrl }) : el("small", { text: "Ainda não publicado." }),
-      el("small", { text: info.note }),
-      ...(publicUrl && !spark ? [onboarding(id, publicUrl, ['active','manual_active','cancelled_active'].includes(info.kind))] : []),
+      info.kind === 'pending'
+        ? el('p', { id:'payment-check-' + id, class:'auth-message payment-feedback' + (check?.error ? ' error' : ''), role:'status', text:check?.text || info.note })
+        : el("small", { text: info.note }),
+      ...(publicUrl && !spark ? [onboarding(id, publicUrl, ['active','manual_active','cancelled_active'].includes(info.kind), confirmed)] : []),
       el("small", { text: `Atualizado: ${site.updatedAt && site.updatedAt.toDate ? site.updatedAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}` }),
       actions,
     ]);
@@ -285,7 +345,9 @@
     if (!(loaded.sites && loaded.subs)) return;
     $("#loading-state").hidden = true;
     list.replaceChildren();
-    const sorted = [...sites].sort((a, b) => (b.data.updatedAt ? b.data.updatedAt.toMillis() : 0) - (a.data.updatedAt ? a.data.updatedAt.toMillis() : 0));
+    const sorted = [...sites].sort((a, b) =>
+      Number(b.id === checkoutSite) - Number(a.id === checkoutSite) ||
+      (b.data.updatedAt?.toMillis?.() || 0) - (a.data.updatedAt?.toMillis?.() || 0));
     for (const s of sorted) list.append(card(s.id, s.data));
     arrangeTeams();
   }
@@ -378,14 +440,25 @@
   const params = new URLSearchParams(location.search);
   if (!spark && params.get("assinatura") === "retorno") {
     history.replaceState(null, "", "painel.html");
-    say("Atualizando o status da sua assinatura…");
+    let recent;
+    try {
+      recent = sessionStorage.getItem('af-checkout-site');
+      sessionStorage.removeItem('af-checkout-site');
+    } catch {}
+    say('Consultando a situação do pagamento…');
     try {
       const snap = await AF.db.collection("sites").where("ownerUid", "==", user.uid).get();
-      const pending = snap.docs.filter((d) => d.data().subscriptionStatus === "pending");
-      for (const d of pending) await AF.functions.httpsCallable("syncSubscription")({ siteId: d.id }).catch((e) => console.warn(e));
-      say("Pronto. Se o pagamento ainda não aparece, aguarde alguns instantes e use “Já paguei — atualizar”.");
-    } catch (err) {
-      onError(err);
+      // O identificador local só direciona a interface. A confirmação vem dos dados do dono.
+      const target = snap.docs.find(d => d.id === recent);
+      const pending = (target ? [target] : snap.docs).filter(d => d.data().subscriptionStatus === 'pending');
+      checkoutSite = target?.id || (pending.length === 1 ? pending[0].id : null);
+      render();
+      say('');
+      for (const d of pending) await refreshPayment(d.id);
+      if (checkoutSite) document.getElementById('site-card-' + checkoutSite)?.scrollIntoView?.({block:'start'});
+      else if (!pending.length) say('Confira o status do seu site abaixo. Se já pagou, não pague novamente.');
+    } catch {
+      say(lookupError);
     }
   }
 })().catch(err => {

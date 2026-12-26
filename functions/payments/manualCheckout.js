@@ -34,7 +34,11 @@ function withManualCheckout({ recurring, db, accessToken, environment, verifyMer
   }
   async function invoice(p, s) {
     if (p.external_reference !== PREFIX + s.id || p.currency_id !== PLAN.currency || !await matchesEnvironment(p)) throw new Error('Pagamento não pertence à cobrança neste ambiente.');
-    return { id: 'manual_' + p.id, preapprovalId: PREFIX + s.id, paymentId: String(p.id), paymentStatus: p.status, status: 'processed', amountCents: toCents(p.transaction_amount), currency: p.currency_id, debitDateMs: Date.parse(p.date_approved || p.date_created) || null };
+    // Somente uma categoria para a mensagem de sincronização. Nunca devolver dados do instrumento.
+    const method = p.payment_method_id === 'pix' ? 'pix'
+      : p.payment_method_id === 'bolbradesco' || p.payment_type_id === 'ticket' ? 'boleto'
+      : ['credit_card', 'debit_card', 'prepaid_card'].includes(p.payment_type_id) ? 'card' : null;
+    return { method, id: 'manual_' + p.id, preapprovalId: PREFIX + s.id, paymentId: String(p.id), paymentStatus: p.status, status: 'processed', amountCents: toCents(p.transaction_amount), currency: p.currency_id, debitDateMs: Date.parse(p.date_approved || p.date_created) || null };
   }
   async function allPayments(s) {
     const result = [];

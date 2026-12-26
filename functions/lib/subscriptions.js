@@ -134,13 +134,26 @@ function makeEngine({ db, FieldValue, getProvider, now = () => Date.now() }) {
     if (!sub.mpPreapprovalId) return applyState(subId, null);
     const provider = getProvider();
     const preapproval = await provider.getPreapproval(sub.mpPreapprovalId);
-    let invoices = [];
+    let invoices = [], lookupFailed = false;
     try {
       invoices = await provider.searchInvoices({ preapprovalId: sub.mpPreapprovalId });
     } catch (err) {
+      lookupFailed = true;
       console.warn("Busca de cobranças falhou (segue só com a assinatura):", err && err.message);
     }
-    return applyState(subId, { preapproval, invoices });
+    const applied = await applyState(subId, { preapproval, invoices });
+    // Informação transitória. Não alterar a decisão financeira nem adivinhar a tentativa mais recente.
+    if (applied.status === STATUS.PENDING && !applied.anomalies?.length && invoices.length === 1) {
+      const item = invoices[0];
+      if (item.amountCents === PLAN.priceCents && item.currency === PLAN.currency &&
+          item.preapprovalId === sub.mpPreapprovalId && item.paymentId) {
+        if (item.paymentStatus === 'rejected') applied.paymentHint = 'rejected';
+        else if (['pending', 'in_process'].includes(item.paymentStatus) &&
+          ['pix', 'boleto', 'card'].includes(item.method)) applied.paymentHint = item.method;
+      }
+    }
+    if (lookupFailed) applied.lookupFailed = true;
+    return applied;
   }
 
   async function findSubscription({ externalReference, preapprovalId }) {
@@ -464,14 +477,20 @@ function makeSyncSubscription({ db, FieldValue, engine, now = () => Date.now() }
       throw new HttpsError("resource-exhausted", "Aguarde alguns segundos antes de atualizar de novo.");
     }
     await db.collection("subscriptions").doc(sub.id).update({ lastManualSyncMs: now(), updatedAt: FieldValue.serverTimestamp() });
+    let synced;
     try {
-      await engine.syncFromGateway(sub.id);
+      synced = await engine.syncFromGateway(sub.id);
     } catch (err) {
       console.error("Sincronização manual falhou:", err && err.message);
       throw new HttpsError("unavailable", "Não foi possível consultar o Mercado Pago agora.");
     }
     const [subSnap, siteSnap] = await Promise.all([db.collection("subscriptions").doc(sub.id).get(), db.collection("sites").doc(siteId).get()]);
-    return publicView({ id: sub.id, ...subSnap.data() }, siteSnap.data());
+    if (synced?.lookupFailed || synced?.error) throw new HttpsError('unavailable', 'Não foi possível consultar o pagamento agora.');
+    const view = publicView({ id: sub.id, ...subSnap.data() }, siteSnap.data());
+    if (view.status === STATUS.PENDING && synced?.paymentHint && subSnap.data().mpPreapprovalId === synced.mpPreapprovalId) {
+      view.paymentHint = synced.paymentHint;
+    }
+    return view;
   };
 }
 

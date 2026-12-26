@@ -110,3 +110,8 @@
 #password-hint.met,#password-match.met{color:#276040;font-weight:600}
 .access-page .auth-shell>p{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0;font-size:14px}
 .access-page .auth-shell>p a{display:inline-flex;align-items:center;min-height:44px}
+
+.payment-feedback,.payment-confirmed{font-size:15px;line-height:1.5;border-radius:12px;padding:14px}
+.payment-confirmed{display:grid;gap:10px;background:#eef7ef;border:1px solid #afcbb3;color:#214c32}
+.payment-confirmed p{margin:0}
+.site-card:has(.payment-confirmed){scroll-margin-top:16px}

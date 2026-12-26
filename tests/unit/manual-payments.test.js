@@ -80,3 +80,42 @@ test('Checkout Pro de teste com live_mode só aceita o vendedor fictício confir
   if(expected)assert.equal(result.code,200);
  }
 });
+
+function checkPayment(a) {
+  const { makeSyncSubscription } = require('../../functions/lib/subscriptions');
+  const sync = makeSyncSubscription({ db:a.w.db, FieldValue, engine:a.engine, now:a.w.clock.now });
+  return sync({ auth:authFor('alice'), data:{siteId:a.siteId} });
+}
+
+test('sincronização informa apenas a categoria confirmada de uma tentativa avulsa',async()=>{
+  for (const [fields,hint] of [
+    [{payment_method_id:'pix'},'pix'],
+    [{payment_method_id:'bolbradesco'},'boleto'],
+    [{payment_type_id:'credit_card'},'card'],
+    [{},undefined]
+  ]) {
+    const a=setup();await a.start();a.pay('101','pending',fields);
+    const result=await checkPayment(a);
+    assert.equal(result.paymentHint,hint);
+    assert.equal(result.status,'pending');
+    assert.equal(result.published,false);
+    assert.equal(result.paymentId,undefined);
+    assert.equal(a.w.sub(a.subId).paymentHint,undefined);
+  }
+});
+
+test('recusa só é informada quando inequívoca e não publica o site',async()=>{
+  const a=setup();await a.start();a.pay('101','rejected');
+  assert.equal((await checkPayment(a)).paymentHint,'rejected');
+  a.w.clock.advance(60000);
+  a.pay('102','pending',{payment_method_id:'pix'});
+  assert.equal((await checkPayment(a)).paymentHint,undefined);
+  assert.equal(a.w.siteDoc(a.siteId).published,false);
+});
+
+test('falha na busca das cobranças não retorna sucesso na atualização manual',async()=>{
+  const a=setup();await a.start();
+  a.provider.searchInvoices=async()=>{throw Error('offline')};
+  await assert.rejects(checkPayment(a),e=>e.code==='unavailable');
+  assert.equal(a.w.siteDoc(a.siteId).published,false);
+});

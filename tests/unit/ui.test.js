@@ -523,3 +523,36 @@ test('retorno do e-mail libera a escolha sem publicar nem iniciar pagamento', as
   assert.equal(page.navigations.length, 0);
   assert.equal(callsOf(page, 'createSubscription').length, 0);
 });
+
+test('painel: retorno não aceita aprovação pela URL e distingue erro de consulta e boleto pendente', async t => {
+  const docs = panelDocs();
+  docs['subscriptions/SUB2'].billingMode = 'manual';
+  let offline = true;
+  const state = { user: verifiedUser, docs, callables: { syncSubscription: async () => {
+    if (offline) throw Error('offline');
+    return {subscriptionId:'SUB2',status:'pending',paymentHint:'boleto'};
+  } } };
+  const panel = await loadPage('painel.html',{scripts:PANEL,config:VALID,state,url:'http://localhost/painel.html?assinatura=retorno&status=approved'});
+  t.after(()=>panel.w.close());
+  await panel.tick(80);
+  const card = cardOf(panel,'Site Pendente');
+  assert.match(card.textContent,/Não foi possível consultar o pagamento/);
+  assert.equal(panel.doc.querySelector('.payment-confirmed'),null);
+  assert.doesNotMatch(panel.doc.querySelector('#panel-message').textContent,/Pronto/);
+  offline=false;
+  buttonByText(panel,card,'Já paguei — atualizar').click();
+  await panel.tick(40);
+  assert.match(card.textContent,/Boleto aguardando compensação/);
+  assert.equal(card.querySelector('.site-url'),null);
+});
+
+test('painel: assinatura e mês avulso pendentes têm orientações diferentes',async t=>{
+  const docs=panelDocs();
+  docs['subscriptions/SUB2'].billingMode='manual';
+  Object.assign(docs['subscriptions/SUB3'],{status:'pending',billingMode:'recurring'});
+  const panel=await loadPage('painel.html',{scripts:PANEL,config:VALID,state:{user:verifiedUser,docs}});
+  t.after(()=>panel.w.close());
+  await panel.tick(60);
+  assert.match(cardOf(panel,'Site Pendente').textContent,/Um mês sem renovação/);
+  assert.match(cardOf(panel,'Site Suspenso').textContent,/Assinatura com cartão/);
+});

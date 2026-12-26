@@ -1,6 +1,11 @@
 (async function () {
   const $ = s => document.querySelector(s);
-  const say = text => { $('#payment-message').textContent = text; };
+  function say(text, anchor, reveal = true) {
+    const message = $('#payment-message');
+    if (anchor) anchor.before(message);
+    message.textContent = text;
+    if (reveal) message.scrollIntoView?.({ block: 'nearest' });
+  }
   const siteId = new URLSearchParams(location.search).get('site');
   if (!siteId || !/^[A-Za-z0-9_-]{6,128}$/.test(siteId)) { $('#payment-site').textContent = 'Selecione um site em Meus sites.'; return; }
   if (!AF.ready || AF.mode !== 'blaze') { $('#payment-site').textContent = 'Pagamento indisponível neste ambiente.'; return; }
@@ -28,16 +33,17 @@
     const buttons = [$('#pay-recurring'), $('#pay-manual')];
     async function pay(billingMode) {
       if (busy) return;
-      if (!$('#accept-terms').checked) { say('Leia e aceite os termos antes de continuar.'); $('#accept-terms').focus(); return; }
-      busy = true; buttons.forEach(b => { b.disabled = true; }); say('Preparando seu pagamento…');
+      if (!$('#accept-terms').checked) { $('#accept-terms').focus(); say('Leia e aceite os termos antes de continuar.', $('.consent')); return; }
+      busy = true; buttons.forEach(b => { b.disabled = true; }); say('Preparando seu pagamento…', billingMode === 'manual' ? buttons[1] : buttons[0], false);
       try {
         await user.reload(); await user.getIdToken(true);
         if (!user.emailVerified) throw new Error('Confirme seu e-mail antes de pagar. Você pode reenviar a confirmação em Meus sites.');
         const result = (await AF.functions.httpsCallable('createSubscription')({ siteId, billingMode, acceptance: { accepted: true, version: $('#accept-terms').dataset.version } })).data;
         if (result.processing) { say('Estamos confirmando a criação do checkout. Aguarde alguns instantes antes de tentar novamente.'); return; }
         if (!/^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.[a-z]{2})?\//i.test(result.initPoint || '')) throw new Error('Não foi possível abrir um endereço de pagamento válido.');
+        try { sessionStorage.setItem('af-checkout-site', siteId); } catch {}
         AF.navigate(result.initPoint);
-      } catch (err) { say(err.code === 'functions/internal' ? 'Não foi possível preparar o pagamento agora. Tente novamente.' : err.message || 'Não foi possível preparar o pagamento.'); }
+      } catch (err) { say(['functions/internal','functions/unavailable','functions/deadline-exceeded','auth/network-request-failed'].includes(err.code) ? 'Não conseguimos abrir o pagamento. Confira a conexão e consulte Meus sites antes de tentar de novo.' : err.message || 'Não foi possível preparar o pagamento.'); }
       finally { busy = false; buttons.forEach(b => { b.disabled = false; }); }
     }
     $('#pay-recurring').addEventListener('click', () => pay('recurring'));
