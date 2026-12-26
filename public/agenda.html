@@ -27,7 +27,7 @@
           </div>
         </details>
         <details class="setting-group" id="group-hours">
-          <summary><strong>Dias e horários</strong><span id="summary-hours"></span></summary>
+          <summary><strong>Dias, horários e cancelamento</strong><span id="summary-hours"></span></summary>
           <div class="group-content">
         <fieldset class="settings-section"><legend>Dias de atendimento</legend><p class="section-description">Marque os dias em que seu negócio abre.</p><div id="weekday-options" class="weekday-options"></div><p class="hours-note" id="business-hours"></p></fieldset>
           <div class="regular-hours">
@@ -35,6 +35,11 @@
             <label>Fechamento<input type="time" id="regular-end" required></label>
           </div>
           <p class="field-hint">Alterações feitas aqui valem também no editor e no site publicado. As reservas existentes são mantidas.</p>
+        <div class="settings-section slot-interval-setting">
+          <label class="availability-toggle"><span><strong>Permitir cancelamento online</strong><small>O cliente usa um link privado. Desativar bloqueia também os links antigos. O prazo escolhido vale para novas reservas.</small></span><input id="allow-cancel" type="checkbox" role="switch"></label>
+          <label class="section-label" for="cancel-hours">Antecedência mínima</label>
+          <select id="cancel-hours"><option value="1">1 h</option><option value="2">2 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24">24 h</option><option value="48">48 h</option></select>
+        </div>
         <div class="settings-section slot-interval-setting"><label class="section-label" for="slot-interval">Oferecer horários a cada</label><select id="slot-interval" aria-describedby="slot-interval-help"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option></select><p id="slot-interval-help" class="section-description">Contamos a partir da abertura: se começa às 09h, a opção de 1 hora oferece 09h, 10h, 11h… A duração do serviço e as reservas existentes continuam bloqueando horários ocupados. Essa escolha vale para toda a equipe e não altera reservas já feitas. Clique em Salvar alterações para aplicar.</p></div>
           </div>
         </details>

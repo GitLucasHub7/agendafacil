@@ -196,7 +196,7 @@ test("painel Spark: excluir conta apaga os rascunhos e o usuário; bloqueia com 
   const draft = (n) => [`sites/${UID}s${n}`, { ...site, name: `Rascunho ${n}`, ownerUid: UID, published: false }];
   const ok = await panel(Object.fromEntries([draft(1), draft(2)]));
   await ok.tick(60);
-  const click = async (p, answer) => { p.prompts.answer = answer; p.doc.querySelector("#delete-account").click(); await p.tick(40); };
+  const click = async (p, answer) => { p.doc.querySelector("#remove-dialog").showModal = undefined; p.prompts.answer = answer; p.doc.querySelector("#delete-account").click(); await p.tick(40); };
   await click(ok, null);
   assert.equal(ok.calls.writes.length, 0);
   await click(ok, "excluir");

@@ -170,17 +170,36 @@
     if (!cards.has(receipt.id)) await update();
     if (cards.has(receipt.id)) { $('receipt').hidden=true; focusTicket(receipt.id); }
   };
+  const refund=$('refund-fields'), site=$('refund-site');
+  const requested=new URLSearchParams(location.search).get('reembolso');
+  if (requested) {
+    form.elements.category.value='billing';
+    refund.hidden=refund.disabled=false;
+    form.elements.message.maxLength=1700;
+    AF.db.collection('sites').where('ownerUid','==',user.uid).get().then(snap=>{
+      for (const doc of snap.docs) site.add(new Option(doc.data().name || 'Meu site',doc.id));
+      site.value=requested;
+    }).catch(()=>{ notice.textContent='Não foi possível listar seus sites. Recarregue ou use o e-mail da central de ajuda.'; });
+  }
+  form.elements.category.onchange=()=>{
+    refund.hidden=refund.disabled=!requested || form.elements.category.value!=='billing';
+  };
   form.hidden=refresh.hidden=false;
   form.onsubmit=async event=>{
     event.preventDefault();
     if (busy) return;
     const data={action:'create',requestKey:key,category:form.elements.category.value,message:form.elements.message.value};
+    if (!refund.hidden) {
+      if (!site.value) return;
+      data.message=['Pedido de reembolso',site.selectedOptions[0].textContent+' ('+site.value+')',$('refund-reason').value,data.message].join('\n');
+    }
     busy=true;
     for (const el of form.elements) el.disabled=true;
     try {
       receipt=await call(data);
       key=crypto.randomUUID();
       form.reset();
+      refund.hidden=true;
       showTab(false);
       $('ticket-status').replaceChildren('Pedido registrado!',node('span',receipt.protocol));
       $('copy-code').textContent='Copiar protocolo';
@@ -194,6 +213,7 @@
     } finally {
       busy=false;
       for (const el of form.elements) el.disabled=false;
+      refund.disabled=refund.hidden;
     }
   };
   await update();

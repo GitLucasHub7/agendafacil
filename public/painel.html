@@ -42,11 +42,31 @@
       </section>
       <section class="danger-zone" aria-labelledby="danger-title">
         <h2 id="danger-title">Conta</h2>
-        <p>Excluir a conta apaga seus sites e rascunhos. Os registros de cobrança são mantidos sem identificação pessoal. É preciso não ter assinatura com acesso vigente.</p>
+        <p>Para excluir sua conta, aguarde o fim do acesso pago e a conclusão dos chamados financeiros. <a href="chamados.html">Meus chamados</a></p>
         <button class="btn secondary" type="button" id="delete-account">Excluir minha conta</button>
       </section>
       <p><a href="/suporte.html">Suporte</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Uso do serviço</a></p>
     </main>
+    <dialog id="stop-dialog" aria-labelledby="stop-title">
+      <form method="dialog">
+        <h2 id="stop-title">Cancelar renovação?</h2>
+        <p id="stop-site"></p><p id="stop-until"></p>
+        <p>Cancelar a renovação não solicita reembolso. Seus dados ficam salvos.</p>
+        <button class="btn" value="keep" autofocus>Manter assinatura</button>
+        <button class="btn secondary" value="stop">Confirmar cancelamento</button>
+      </form>
+    </dialog>
+    <dialog id="remove-dialog" aria-labelledby="remove-title">
+      <form method="dialog">
+        <h2 id="remove-title">Excluir minha conta</h2>
+        <p>Esta ação é permanente. Você perderá seus sites, rascunhos, reservas, configurações, acessos de equipe e histórico de atendimento. Salve antes os dados necessários.</p>
+        <p>Registros de cobrança permanecem com o identificador da conta substituído. Chamados financeiros em aberto impedem a exclusão.</p>
+        <label>Digite EXCLUIR para confirmar<input id="remove-text" autocomplete="off" aria-describedby="remove-error"></label>
+        <span id="remove-error" role="alert" hidden>Digite EXCLUIR em letras maiúsculas ou escolha Manter conta.</span>
+        <button class="btn" value="keep" formnovalidate autofocus>Manter conta</button>
+        <button class="btn secondary" value="remove">Excluir definitivamente</button>
+      </form>
+    </dialog>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>

@@ -118,3 +118,12 @@
 
 #support-link{display:inline-flex;align-items:center;color:#344e41;min-height:44px;font-weight:600}
 #support-link.unread{padding:8px 14px;border-radius:12px;background:#e5f4e8}
+
+#stop-dialog,#remove-dialog{border:1px solid #d6ded5;color:#253c30;background:#fffefa;border-radius:18px;width:min(420px,92vw);box-sizing:border-box;padding:22px;max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+dialog::backdrop{background:#15291fc2}
+dialog form{display:grid;gap:14px;font-size:16px;line-height:1.5}
+dialog form :is(h2,p){margin:0}
+dialog input{display:block;box-sizing:border-box;padding:12px;width:100%;font:inherit;border:1px solid #65776b;border-radius:8px}
+dialog form .btn{min-height:48px;white-space:normal}
+dialog form .btn.secondary{color:#882f26;border-color:#ae776d}
+#panel-message{scroll-margin-block:30px;overflow-wrap:anywhere}

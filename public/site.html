@@ -56,6 +56,7 @@
           <label for="booking-phone">Telefone com DDD</label><input id="booking-phone" type="tel" autocomplete="tel" maxlength="20" aria-describedby="booking-phone-note" required>
           <p id="booking-phone-note" class="booking-field-note" role="status"></p>
           <label class="booking-consent"><input type="checkbox" id="booking-consent" required><span>Autorizo o envio do meu nome e telefone a este estabelecimento para organizar e entrar em contato sobre esta reserva.</span></label>
+          <p class="muted" id="cancel-policy"></p>
           <button id="booking-submit" type="submit" disabled>Confirmar reserva</button>
         </fieldset>
       </form>
@@ -66,12 +67,21 @@
           <div><dt>Quando</dt><dd id="booking-confirmed-when"></dd></div>
           <div><dt>Código da reserva</dt><dd id="booking-confirmed-code"></dd></div>
         </dl>
+        <section id="private-link" hidden>
+          <strong>Guarde o link da reserva</strong>
+          <p>Quem tiver o link poderá consultar a reserva e, se permitido, cancelá-la. Salve antes de sair. Não compartilhe.</p>
+          <div class="booking-confirmation-actions">
+            <button type="button" id="open-reservation">Gerenciar reserva</button>
+            <button type="button" class="secondary" id="copy-reservation">Copiar link</button>
+            <button type="button" class="secondary" id="save-reservation">Salvar link</button>
+          </div>
+        </section>
         <div class="booking-confirmation-actions">
           <button id="booking-copy-confirmation" class="secondary" type="button">Copiar confirmação</button>
           <a id="booking-confirmed-contact" class="booking-contact-button" hidden>Falar com o estabelecimento</a>
         </div>
         <p id="booking-copy-status" class="muted" role="status"></p>
-        <p class="muted">Precisa remarcar ou cancelar? Fale com o estabelecimento. A reserva não é alterada automaticamente. Nenhum pagamento foi feito neste formulário.</p>
+        <p class="muted">Para remarcar ou pedir ajuda, fale com o estabelecimento. Nenhum pagamento foi feito neste formulário.</p>
       </div>
       <p id="business-contact" hidden>Para dúvidas, remarcação ou cancelamento: <a id="business-contact-link">Ligar para o estabelecimento</a></p>
       <p id="business-whatsapp" hidden><a id="business-whatsapp-link" class="booking-contact-button" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a></p>

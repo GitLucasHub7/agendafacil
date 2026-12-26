@@ -22,6 +22,12 @@
 <div id="compose" hidden>
 <form id="ticket-form" hidden>
 <label>Assunto<select name="category"><option value="technical">Problema no site</option><option value="billing">Pagamento ou cancelamento</option><option value="privacy">Privacidade e dados</option><option value="other">Outro</option></select></label>
+<fieldset id="refund-fields" hidden disabled>
+<legend>Pedido de reembolso</legend>
+<p>O suporte vai analisar o pedido. Enviar não devolve dinheiro nem cancela a renovação.</p>
+<label>Site<select id="refund-site" required><option value="">Selecione o site</option></select></label>
+<label>Motivo<select id="refund-reason"><option>Arrependimento</option><option>Cobrança duplicada</option><option>Cobrança não reconhecida</option><option>Outro motivo</option></select></label>
+</fieldset>
 <label>Descreva seu pedido<textarea name="message" required minlength="10" maxlength="2000" rows="5" placeholder="O que aconteceu? Em qual tela?" aria-describedby="tip"></textarea></label>
 <small id="tip">De 10 a 2.000 caracteres. Não envie senhas, documentos, chaves ou dados de cartão.</small>
 <button type="submit">Registrar pedido</button>

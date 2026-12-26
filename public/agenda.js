@@ -190,6 +190,10 @@
     if (booking.status === 'confirmed' || booking.status === 'cancelled') {
       details.append(node('p', booking.status === 'confirmed' ? 'Confirmada' : 'Cancelada'));
     }
+    if (booking.status==='cancelled' && booking.cancelledBy==='customer') {
+      const at = new Date(booking.cancelledAtMs).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
+      details.append(node('p','Cancelada pelo cliente em '+at));
+    }
     card.append(hour, details);
     if (booking.status === 'confirmed' && booking.id) {
       const cancel = node('button', 'Cancelar reserva'); cancel.type = 'button'; cancel.className = 'secondary';
@@ -283,12 +287,14 @@
         $('#regular-start').value = data.start;
         $('#regular-end').value = data.end;
         $('#booking-enabled').checked = data.settings.enabled;
+        $('#allow-cancel').checked = data.settings.onlineCancellation === true;
+        $('#cancel-hours').value = String(data.settings.cancellationHours || 24);
         $('#slot-interval').value = String(data.settings.slotInterval || 15);
         $('#contact-phone').value = data.settings.contactPhone || '';
         $('#whatsapp-enabled').checked = data.settings.whatsappEnabled === true;
         $('#weekday-options').querySelectorAll('input').forEach(input => { input.checked = data.settings.days.includes(Number(input.value)); });
         $('#public-address').value = data.settings.publicAddress || '';
-        blockedDates = [...data.settings.blockedDates]; renderDaysOff();
+        blockedDates = [...(data.settings.blockedDates || [])]; renderDaysOff();
         dateOverrides = [...(data.settings.dateOverrides || [])]; renderSpecialHours();
         services.replaceChildren(); data.settings.services.forEach(serviceRow); loadedSettings = true; summaries(); saveButton.disabled = false;
       }
@@ -537,7 +543,7 @@
     feedback('saving', 'Salvando alterações…');
     try {
       const items = [...services.children].map(row => ({ name: row.querySelector('[data-field=name]').value, duration: Number(row.querySelector('[data-field=duration]').value), priceCents: Math.round(Number(row.querySelector('[data-field=price]').value) * 100) }));
-      const result = await call('saveSettings', { ...(hours && { hours }), settings: { slotInterval: Number($('#slot-interval').value), enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, whatsappEnabled: $('#whatsapp-enabled').checked, publicAddress: $('#public-address').value, dateOverrides, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: [...blockedDates].sort(), services: items } });
+      const result = await call('saveSettings', { ...(hours && { hours }), settings: { onlineCancellation: $('#allow-cancel').checked, cancellationHours: Number($('#cancel-hours').value), slotInterval: Number($('#slot-interval').value), enabled: $('#booking-enabled').checked, contactPhone: $('#contact-phone').value, whatsappEnabled: $('#whatsapp-enabled').checked, publicAddress: $('#public-address').value, dateOverrides, days: [...$('#weekday-options').querySelectorAll('input:checked')].map(input => Number(input.value)), blockedDates: [...blockedDates].sort(), services: items } });
       if (!result?.saved) throw Error('Não foi possível confirmar o salvamento.');
       if (hours && !result.hoursSaved) throw Error('Configurações salvas, mas o servidor não confirmou os horários. Reabra a agenda.');
       previousHours = { start, end };

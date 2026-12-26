@@ -231,15 +231,24 @@ test("painel: ações reais — concluir assinatura, atualizar status, cancelar 
   await panel.tick();
   assert.equal(JSON.stringify(callsOf(panel, "syncSubscription")[0][1]), JSON.stringify({ siteId: "S2aaaaaaaaaa" }));
 
+  const modal=panel.doc.querySelector('#stop-dialog');
+  function choose(value) {
+    assert.equal(modal.open,true);
+    modal.returnValue=value;
+    modal.close();
+    modal.dispatchEvent(new panel.w.Event('close'));
+  }
   panel.confirms.answer = false;
   buttonByText(panel, cardOf(panel, "Site Ativo"), "Cancelar assinatura").click();
+  choose('keep');
   await panel.tick();
   assert.equal(callsOf(panel, "cancelSubscription").length, 0, "sem confirmação, nada é cancelado");
   panel.confirms.answer = true;
   buttonByText(panel, cardOf(panel, "Site Ativo"), "Cancelar assinatura").click();
+  choose('stop');
   await panel.tick();
   assert.equal(JSON.stringify(callsOf(panel, "cancelSubscription")[0][1]), JSON.stringify({ siteId: "S1aaaaaaaaaa" }));
-  assert.match(panel.confirms.asked[1], /continua no ar até o fim do período/);
+  assert.match(modal.textContent,/continua no ar até/);
 
   buttonByText(panel, cardOf(panel, "Site Suspenso"), "Assinar de novo").click();
   await panel.tick();
@@ -431,6 +440,7 @@ test("painel: excluir conta pede confirmação digitada, mostra erros do servido
   } } };
   const panel = await loadPage("painel.html", { scripts: PANEL_FILES, config: VALID, state });
   await panel.tick(50);
+  panel.doc.querySelector("#remove-dialog").showModal = undefined; // fallback sem diálogo nativo
   const click = async () => { panel.doc.querySelector("#delete-account").click(); await panel.tick(30); };
 
   panel.prompts.answer = null; // cancelou

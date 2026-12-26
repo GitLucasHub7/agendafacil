@@ -24,6 +24,11 @@ function makeDeleteAccount({ db, FieldValue, getProvider, deleteAuthUser, now = 
     }
 
     const uid = auth.uid;
+    const tickets = await db.collection('supportTickets').where('ownerUid','==',uid).get();
+    const pending = ticket => ticket?.category === 'billing' && ticket.status !== 'resolved';
+    if (tickets.docs.some(d => pending(d.data()))) {
+      throw new HttpsError('failed-precondition','Há um atendimento financeiro em aberto. Acompanhe em Meus chamados antes de excluir a conta.',{reason:'open-billing'});
+    }
     const subs = (await db.collection("subscriptions").where("ownerUid", "==", uid).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
     if (subs.some((s) => s.creationState === "creating" && !s.mpPreapprovalId)) {
       throw new HttpsError("failed-precondition", "Uma assinatura ainda está sendo confirmada. Aguarde a recuperação antes de excluir a conta.", { reason: "subscription-unresolved" });
@@ -31,7 +36,10 @@ function makeDeleteAccount({ db, FieldValue, getProvider, deleteAuthUser, now = 
 
     const withAccess = subs.find((s) => entitled(s.status, s.currentPeriodEnd, s.graceUntil, ts));
     if (withAccess) {
-      throw new HttpsError("failed-precondition", "Você ainda tem uma assinatura com acesso vigente. Cancele-a e aguarde o fim do período pago para excluir a conta.", { reason: "active-subscription" });
+      const end = withAccess.accessUntil || withAccess.currentPeriodEnd;
+      const until = end ? ' até '+new Date(end).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'})+' (Brasília)' : '';
+      const stop = withAccess.billingMode !== 'manual' && withAccess.status !== 'cancelled' && !withAccess.requestedCancel;
+      throw new HttpsError('failed-precondition','Há acesso vigente'+until+'. '+(stop?'Cancele a renovação e aguarde o fim do acesso.':'Aguarde o fim do acesso para excluir a conta. Não é preciso cancelar novamente.'),{reason:'active-subscription'});
     }
 
     // Para de cobrar no gateway. Se falhar, NADA é apagado (evita cobrar uma conta que já não existe).
@@ -48,8 +56,17 @@ function makeDeleteAccount({ db, FieldValue, getProvider, deleteAuthUser, now = 
 
     const anon = `deleted_${crypto.createHash("sha256").update(uid).digest("hex").slice(0, 16)}`;
 
+    // Never sweep a financial request created after the initial check.
+    for (const doc of tickets.docs) {
+      const ref=db.collection('supportTickets').doc(doc.id);
+      await db.runTransaction(async tx=>{
+        const current=(await tx.get(ref)).data();
+        if (pending(current)) throw new HttpsError('failed-precondition','Atendimento financeiro reaberto. Consulte Meus chamados.');
+        if (current?.ownerUid===uid) tx.delete(ref);
+      });
+    }
     // Reservas contêm dados de contato dos visitantes; não ficam órfãs após excluir o negócio.
-    for (const collection of ['bookings', 'bookingDays', 'bookingSettings', 'teamMembers', 'supportTickets', 'supportLimits']) {
+    for (const collection of ['bookings', 'bookingDays', 'bookingSettings', 'teamMembers', 'supportLimits']) {
       const records = await db.collection(collection).where('ownerUid', '==', uid).get();
       for (const record of records.docs) await db.collection(collection).doc(record.id).delete();
     }

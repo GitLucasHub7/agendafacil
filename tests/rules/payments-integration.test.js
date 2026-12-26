@@ -139,3 +139,29 @@ test("Firestore real: criação remota seguida de timeout mantém trava e recupe
   assert.equal(recovered.reused, true);
   assert.equal(w.gw.count("createPreapproval"), 1);
 });
+
+test('Firestore local: dois cancelamentos pelo cliente liberam somente as células da reserva original', async()=>{
+  const {makeBookings}=require('../../functions/lib/bookings');
+  const crypto=require('node:crypto');
+  const siteId='localcustomer123',slug='agenda-local',date='2030-01-03';
+  const site={siteId,ownerUid:'localowner',name:'Teste',published:true,start:'09:00',end:'18:00'};
+  await db.collection('sites').doc(siteId).set(site);
+  await db.collection('publicSites').doc(slug).set(site);
+  const b=makeBookings({db,now:()=>Date.parse(date+'T08:00:00-03:00')});
+  const policy={onlineCancellation:true,cancellationHours:1};
+  await b.manage({auth:{uid:site.ownerUid},data:{siteId,action:'saveSettings',settings:{...policy,enabled:true,contactPhone:'11900000000',days:[4],services:[{name:'Corte',duration:45,priceCents:3000}]}}});
+  const rawRequest={ip:'192.0.2.45'};
+  async function create(){
+    const token=crypto.randomBytes(32).toString('hex');
+    const {bookingId}=await b.create({rawRequest,data:{...policy,slug,date,time:'10:00',serviceId:'service1',
+      requestKey:crypto.randomUUID(),name:'Teste local',phone:'11900000001',consent:true,
+      managementHash:crypto.createHash('sha256').update(token).digest('hex')}});
+    return ()=>b.customer({rawRequest,data:{slug,bookingId,token,action:'cancel'}});
+  }
+  const cancel=await create();
+  const pair=await Promise.all([cancel(),cancel()]);
+  assert.ok(pair.every(r=>r.status==='cancelled'));
+  const free=async()=> (await b.availability({data:{slug,date,serviceId:'service1'}})).slots.includes('10:00');
+  assert.equal(await free(),true);
+  await create();await cancel();assert.equal(await free(),false);
+});

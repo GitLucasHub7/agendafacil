@@ -19,6 +19,14 @@
     const call = async (name, data) => (await functions.httpsCallable(name)(data)).data;
     const errorText = err => err.code === 'functions/internal' ? 'Não foi possível consultar a agenda. Tente novamente.' : err.message || 'Não foi possível concluir agora.';
     let requestKey = crypto.randomUUID();
+    let secret, policy;
+    const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    function showPolicy(data) {
+      policy = {onlineCancellation:data.onlineCancellation===true,cancellationHours:data.cancellationHours || 24};
+      document.getElementById('cancel-policy').textContent=policy.onlineCancellation
+        ? 'Cancele pelo link da reserva com pelo menos '+policy.cancellationHours+' h de antecedência. Fora do prazo, fale com o estabelecimento.'
+        : 'Para cancelar, fale diretamente com o estabelecimento. Cancelamento online indisponível.';
+    }
     let sequence = 0;
     let catalog = [];
     let submitting = false;
@@ -36,6 +44,7 @@
       try {
         const data = await call('getBookingAvailability', { slug, date: date.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}) });
         if (current !== sequence) return;
+        if (data.onlineCancellation !== undefined) showPolicy(data);
         clearTimes(data.slots?.length ? 'Escolha um horário' : 'Nenhum horário disponível');
         for (const value of data.slots || []) time.add(new Option(value, value));
         if (!data.slots?.length) dateNote.textContent = 'Sem horários livres nesta data. Escolha outro dia.';
@@ -50,6 +59,7 @@
     list.replaceChildren();
     try {
       const data = await call('getBookingAvailability', { slug });
+      showPolicy(data);
       if (typeof data.contactPhone === 'string' && /^55\d{10,11}$/.test(data.contactPhone)) {
         businessPhone = data.contactPhone;
         businessWhatsApp = data.whatsappEnabled === true;
@@ -93,7 +103,7 @@
     date.addEventListener('change', loadSlots);
     service.addEventListener('change', loadSlots);
     time.addEventListener('change', () => { submit.disabled = !time.value; });
-    form.addEventListener('change', () => { requestKey = crypto.randomUUID(); });
+    form.addEventListener('change', () => { requestKey = crypto.randomUUID(); secret = null; });
     function validatePhone(showError) {
       const value = phone.value.trim();
       const digits = value.replace(/\D/g, '');
@@ -150,6 +160,22 @@
         try { await navigator.clipboard.writeText(confirmation); copyStatus.textContent = 'Confirmação copiada.'; }
         catch (_) { copyStatus.textContent = 'Não foi possível copiar automaticamente. Selecione e copie os dados acima.'; }
       });
+      if (secret && /^[a-f0-9]{64}$/.test(result.bookingId)) {
+        const link = location.origin+'/reserva.html#'+[slug,result.bookingId,secret].join('.');
+        document.getElementById('private-link').hidden=false;
+        document.getElementById('open-reservation').onclick=()=>location.assign(link);
+        document.getElementById('copy-reservation').onclick=async()=>{
+          try { await navigator.clipboard.writeText(link); copyStatus.textContent='Link privado copiado.'; }
+          catch { copyStatus.textContent='Não foi possível copiar. Use Salvar link.'; }
+        };
+        document.getElementById('save-reservation').onclick=()=>{
+          const a=document.createElement('a');
+          a.download='minha-reserva.txt';
+          a.href=URL.createObjectURL(new Blob([link],{type:'text/plain'}));
+          a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+        };
+      }
       form.hidden = true;
       details.hidden = false;
       message.textContent = 'Reserva confirmada!';
@@ -164,7 +190,12 @@
       submitting = true;
       fields.disabled = true; message.textContent = 'Confirmando sua reserva…';
       try {
-        const result = await call('createBooking', { slug, date: date.value, time: time.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}), name: document.getElementById('booking-name').value, phone: phone.value, consent: document.getElementById('booking-consent').checked, requestKey });
+        const management = {};
+        if (crypto.subtle) {
+          secret ||= hex(crypto.getRandomValues(new Uint8Array(32)));
+          management.managementHash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret))));
+        }
+        const result = await call('createBooking', { ...management, ...policy, slug, date: date.value, time: time.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}), name: document.getElementById('booking-name').value, phone: phone.value, consent: document.getElementById('booking-consent').checked, requestKey });
         if (result?.status === 'cancelled') {
           confirmed = true;
           form.hidden = true;

@@ -60,6 +60,7 @@
     const el = $("#panel-message");
     el.textContent = text;
     el.hidden = !text;
+    if (text) el.scrollIntoView?.({block:'nearest'});
   }
 
   function el(tag, props, children) {
@@ -99,6 +100,15 @@
     return { label: status, css: "", note: "", kind: "other" };
   }
 
+  function decide(dialog, choice, fallback) {
+    if (!dialog.showModal) return Promise.resolve(fallback());
+    return new Promise(resolve=>{
+      dialog.returnValue='';
+      dialog.addEventListener('close',()=>resolve(dialog.returnValue===choice),{once:true});
+      dialog.showModal();
+    });
+  }
+  const cancelling = new Set();
   async function call(name, data, okMessage) {
     try {
       const result = await AF.functions.httpsCallable(name)(data);
@@ -214,18 +224,38 @@
       actions.prepend(refresh);
       if (!publicUrl) primary.append(edit());
     }
-    if (info.kind === "active" || info.kind === "past_due") {
-      const manage = el("details", { class: "site-management" }, [
-        el("summary", { text: "Gerenciar assinatura" }),
-      ]);
+    const recurring = sub?.billingMode !== 'manual';
+    const stillAuthorized = recurring && sub?.mpStatus==='authorized' && !sub.requestedCancel;
+    if (recurring && (['active','past_due'].includes(info.kind) || stillAuthorized)) {
+      const manage = el('details', {class:'site-management'}, [el('summary',{text:'Gerenciar assinatura'})]);
+      if (info.kind==='suspended') {
+        manage.open=true;
+        manage.append(el('p',{text:'O site está suspenso, mas ainda há uma autorização de renovação. Confira antes de assinar novamente.'}));
+      }
+      const stop=button('Cancelar assinatura',async()=>{
+        if (cancelling.has(id)) return;
+        const until=info.kind==='active' && sub.currentPeriodEnd
+          ? 'Seu site continua no ar até '+dateOf(sub.currentPeriodEnd)+'.'
+          : 'Confira o acesso no painel após o cancelamento.';
+        $('#stop-site').textContent=site.name;
+        $('#stop-until').textContent=until;
+        if (!await decide($('#stop-dialog'),'stop',()=>window.confirm('Cancelar a assinatura de '+site.name+'? O site continua no ar até o fim do período já pago.'))) return;
+        cancelling.add(id);stop.disabled=true;
+        try {
+          const result=await call('cancelSubscription',{siteId:id});
+          if (result) say(result.status==='cancelled' ? 'Renovação cancelada. '+(result.published && result.accessUntil?'Acesso até '+dateOf(result.accessUntil)+'.':'Confira a situação do site abaixo.') : 'Cancelamento ainda não confirmado. Confira o status antes de tentar novamente.');
+        } finally { cancelling.delete(id); stop.disabled=false; }
+      },true);
+      stop.disabled=cancelling.has(id);
+      manage.append(el('p',{text:info.note}),stop);
       actions.append(manage);
-      manage.append(button("Cancelar assinatura", async () => {
-        if (!window.confirm(`Cancelar a assinatura de "${site.name}"? O site continua no ar até o fim do período já pago.`)) return;
-        await call("cancelSubscription", { siteId: id }, "Assinatura cancelada. O site continua no ar até o fim do período pago.");
-      }, true));
+    }
+    if (sub && info.kind!=='draft') {
+      actions.append(el('a',{class:'btn secondary',href:'chamados.html?novo=1&reembolso='+encodeURIComponent(id),text:'Solicitar reembolso'}));
     }
     if (info.kind === "suspended") {
-      actions.append(button("Atualizar status", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }), button("Assinar de novo", () => subscribe(id), true));
+      actions.append(button("Atualizar status", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }));
+      if (!stillAuthorized) actions.append(button("Assinar de novo", () => subscribe(id), true));
       if (!publicUrl) primary.append(edit());
     }
     if (info.kind === "cancelled" || info.kind === "cancelled_active") {
@@ -452,11 +482,24 @@
   AF.db.collection("subscriptions").where("ownerUid", "==", user.uid).onSnapshot((snap) => { subs = new Map(snap.docs.map((d) => [d.id, d.data()])); loaded.subs = true; render(); }, onError);
 
   // Exclusão de conta: confirmação digitada + login recente (validados também no servidor).
+  $('#remove-dialog form').addEventListener('submit',event=>{
+    if (event.submitter?.value === 'remove' && $('#remove-text').value !== 'EXCLUIR') {
+      event.preventDefault();
+      $('#remove-error').hidden=false;
+      $('#remove-text').focus();
+    }
+  });
   $("#delete-account").addEventListener("click", async () => {
-    const typed = window.prompt("Para excluir sua conta e todos os seus sites, digite EXCLUIR:");
+    const modal=$('#remove-dialog');
+    $('#remove-error').hidden=true;
+    $('#remove-text').value='';
+    const typed=modal.showModal ? (await decide(modal,'remove') ? $('#remove-text').value : null)
+      : window.prompt('Para excluir sua conta e todos os seus sites, digite EXCLUIR:');
     if (typed === null) return;
     if (spark) return deleteAccountDirect(typed, user);
+    $('#delete-account').disabled=true;
     const data = await call("deleteAccount", { confirm: typed });
+    if (!data?.deleted) $('#delete-account').disabled=false;
     if (data && data.deleted) {
       await AF.auth.signOut().catch(() => {});
       AF.go("login.html");

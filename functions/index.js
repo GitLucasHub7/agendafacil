@@ -28,6 +28,7 @@ const guard = (handler) => withAppCheck(handler, () => enforceAppCheck.value());
 const { makeBookings } = require('./lib/bookings');
 const bookings = makeBookings({ db, getUserByEmail: email => getAuth().getUserByEmail(email) });
 exports.getBookingAvailability = onCall(guard(bookings.availability));
+exports.customerBooking = onCall(guard(bookings.customer));
 exports.createBooking = onCall(guard(bookings.create));
 exports.manageBookings = onCall(guard(bookings.manage));
 exports.checkPaymentReadiness = onCall({ secrets }, guard(async request => {

@@ -1,3 +1,26 @@
+## Revisão local — cancelamento pelo cliente e encerramento de conta
+
+Base Git 5296c54. Alterações locais, sem deploy, push, transações reais ou mudanças nos dados publicados. As anotações de lançamento abaixo são históricas.
+
+### Reservas
+
+- Agenda e serviços → Serviços e disponibilidade → Dias, horários e cancelamento. Padrão desligado. Escolha de 1, 2, 6, 12, 24 ou 48 horas, com sugestão de 24 h. Cada nova reserva conserva a política apresentada na confirmação. Desligar bloqueia também links anteriores. Reservas antigas não recebem link retroativo.
+- O navegador gera 32 bytes aleatórios via Web Crypto. Na criação, envia somente o resumo SHA-256, que o servidor vincula ao identificador da reserva e guarda como hash no registro privado. Não colocar links em logs, prints, analytics ou chamados. Quem receber o link pode usá-lo sem login. A página reserva.html remove o fragmento antes dos SDKs e usa no-referrer. O cliente precisa guardar o link original. Recarregar a página limpa não recupera a credencial.
+- Nova callable customerBooking protegida pelo mesmo guard de App Check. Verifica token, slug, vínculo com dono e estabelecimento, status, prazo e configuração atual. Usa o mesmo horário de Brasília da agenda. Consulta expira 48 h após o início. Limite de 60 consultas ou ações com formato válido por IP por hora. Reutiliza bookingLimits e expiresAt, sem ativar TTL. O cancelamento e a liberação das células são transacionais. Mantém o histórico e a identificação do autor. Nenhuma alteração nas regras do Firestore, no modo de teste ou em envio de mensagens.
+- Antes de eventual publicação autorizada, conferir App Check, domínio HTTPS, custos de leituras/escritas e retenção de bookingLimits. Publicar funções customerBooking, getBookingAvailability, createBooking e manageBookings antes da interface. Preservar configurações reais e testar com dados sintéticos em ambiente isolado. Não fazer deploy deste pacote sem autorização.
+
+### Conta, suporte e renovação
+
+- Painel com confirmação de cancelamento e exclusão, avisos visíveis e atalho de reembolso via chamado financeiro com site e motivo. É um pedido para análise humana. Não reembolsa nem cancela automaticamente. A interface ainda oferece o cancelamento já existente se uma assinatura suspensa continuar autorizada. Não foram alterados pagamentos, assinaturas, webhooks ou preços.
+- deleteAccount bloqueia atendimento financeiro não resolvido e diferencia período avulso, cancelamento já solicitado e renovação. A exclusão completa continua sendo um processo em etapas. Antes de publicar, revisar a concorrência com abertura ou reabertura de chamados durante a exclusão e a política de retenção. Há risco de dados parcialmente removidos se uma etapa posterior falhar. O formulário de reembolso envia o site informado no texto do chamado. Conferir titularidade e transação antes de qualquer decisão financeira.
+- Interface de conta em painel.html/js e auth.css, atendimento em chamados.html/js/css. Agenda em agenda.html/js, site.html, booking.css/js e reserva.html/js. Backend em functions/index.js e functions/lib/{account,bookings,customer-booking}.js.
+
+### Validação desta revisão
+
+- Node 22.24.0, node --test "tests/unit/*.test.js" com 301 aprovados. node --test --test-concurrency=1 --test-timeout=85000 "tests/rules/*.test.js" com 24 aprovados no Firestore local demo-agendafacil. Emulador Java 21 exigiu -Duser.language=en -Duser.country=US após falha de tradução pt_BR. Emulador encerrado.
+- scripts/check-assets.js, scripts/check-publication.js e git diff --check aprovados. Testes novos ou ajustados em tests/unit/{account,bootstrap,customer-booking,spark-mode,ui}.test.js e tests/rules/payments-integration.test.js.
+- Chrome e WebKit locais em 320, 390, 430 e 1366 px, com conexão externa bloqueada e funções ligadas a banco e provedor fictícios. Validados configuração, agendamento, cópia e download de link (clipboard simulado), desistência, cancelamento, liberação, histórico do dono e contato com a opção desativada. Na parte financeira, confirmação, desistência, acesso pago, sessão antiga, exclusão permitida, pedido de reembolso, estorno simulado e atendimento financeiro aberto. Nenhum teste em aparelho físico, Mercado Pago real ou App Check de produção. Não foi realizado teste de carga nem auditoria independente. Scripts auxiliares de navegador fora do Git, em AgendaFacil-Tools/qa-suporte-local/encerramento.
+
 ## Conferência de lançamento — 09/12/2026
 
 - npm test concluído com sucesso: 257 unitários, 22 de regras Firestore e 2 de Auth/rascunhos locais (281 no total). Emuladores encerrados normalmente; nenhuma cobrança ou reserva real criada nesta etapa.

@@ -144,3 +144,10 @@ test('account deletion removes support messages and anonymizes contract owner',a
  assert.equal(w.db._store.has('supportTickets/owned'),false);assert.equal(w.db._store.has('supportLimits/owned'),false);
  assert.match(w.sub('contracttest').contractAcceptances.v1.ownerUid,/^deleted_/);
 });
+test('atendimento financeiro pendente bloqueia exclusão antes da remoção de dados',async()=>{
+ const w=world(),{del,fresh,deleted}=setupDelete(w);
+ const id=await w.newSite('alice','Ateliê Demo');
+ w.db.seed('supportTickets/financial',{ownerUid:'alice',category:'billing',status:'in_progress'});
+ await assert.rejects(del({auth:fresh('alice'),data:{confirm:'EXCLUIR'}}),err=>err.details.reason==='open-billing');
+ assert.ok(w.siteDoc(id));assert.equal(deleted.length,0);assert.ok(w.db._store.has('supportTickets/financial'));
+});

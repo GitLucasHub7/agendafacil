@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha reserva — AgendaFácil</title>
+<script src="/reserva.js"></script>
+<link rel="stylesheet" href="/chamados.css">
+</head>
+<body>
+<header><strong>AgendaFácil</strong><a href="/">Início</a></header>
+<main>
+<h1>Minha reserva</h1>
+<article>
+<h2 id="business"></h2>
+<p id="service"></p>
+<p id="when"></p>
+<p id="state" role="status">Consultando sua reserva…</p>
+<button id="cancel" hidden>Cancelar reserva</button>
+<form id="confirm" hidden>
+<strong>Cancelar este horário?</strong>
+<span>O horário será liberado para outra pessoa. Para voltar, será necessário reservar de novo.</span>
+<button type="button" id="keep">Manter reserva</button>
+<button type="submit">Confirmar cancelamento</button>
+</form>
+<a id="contact" target="_blank" rel="noopener noreferrer" hidden>Falar pelo WhatsApp</a>
+<button id="retry" hidden>Consultar novamente</button>
+</article>
+</main>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-functions-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check-compat.js"></script>
+<script src="/firebase-config.js"></script>
+</body></html>

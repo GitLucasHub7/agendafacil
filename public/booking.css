@@ -19,3 +19,4 @@
 #business-location[hidden]{display:none!important}
 #business-address{overflow-wrap:anywhere}
 #business-map-link{font-weight:650;text-underline-offset:.17em}
+#private-link{margin:16px 0;padding:14px;border:1px solid currentColor;border-radius:12px}#private-link[hidden]{display:none}#private-link .booking-confirmation-actions{display:flex;flex-wrap:wrap;gap:10px}#private-link button{min-height:46px;white-space:normal;flex:1 1 150px}#cancel-policy{line-height:1.5}

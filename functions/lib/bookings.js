@@ -46,7 +46,10 @@ function validateDateOverrides(values) {
     return { date, start: entry.start, end: entry.end };
   }).sort((a, b) => a.date.localeCompare(b.date));
 }
+const customer = require('./customer-booking');
 function validateSettings(input) {
+  if (input?.onlineCancellation !== undefined && typeof input.onlineCancellation !== 'boolean') fail('invalid-argument','Política inválida.');
+  if (input?.cancellationHours !== undefined && !customer.HOURS.includes(input.cancellationHours)) fail('invalid-argument','Prazo inválido.');
   if (input?.slotInterval !== undefined && ![15, 30, 60].includes(input.slotInterval)) fail('invalid-argument', 'Escolha intervalos de 15 minutos, 30 minutos ou 1 hora.');
   if (input?.contactPhone !== undefined && (typeof input.contactPhone !== 'string' || !/^[+\d ()-]{0,24}$/.test(input.contactPhone))) fail('invalid-argument', 'Informe um telefone público válido.');
   let contactPhone = (input?.contactPhone || '').replace(/\D/g, '');
@@ -69,7 +72,8 @@ function validateSettings(input) {
   const blockedDates = input.blockedDates || [];
   if (!Array.isArray(blockedDates) || blockedDates.length > 90) fail('invalid-argument', 'Máximo de 90 datas bloqueadas.');
   blockedDates.forEach(dateValue);
-  return { ...(input.slotInterval !== undefined ? { slotInterval: input.slotInterval } : {}), enabled: input.enabled, contactPhone, ...(input.whatsappEnabled !== undefined ? { whatsappEnabled: input.whatsappEnabled } : {}), days, services, blockedDates: [...new Set(blockedDates)],
+  return { ...(input.onlineCancellation !== undefined && {onlineCancellation:input.onlineCancellation}),
+    ...(input.cancellationHours !== undefined && {cancellationHours:input.cancellationHours}), ...(input.slotInterval !== undefined ? { slotInterval: input.slotInterval } : {}), enabled: input.enabled, contactPhone, ...(input.whatsappEnabled !== undefined ? { whatsappEnabled: input.whatsappEnabled } : {}), days, services, blockedDates: [...new Set(blockedDates)],
     ...(dateOverrides !== undefined ? { dateOverrides } : {}), ...(publicAddress !== undefined ? { publicAddress } : {}), timeZone: 'America/Sao_Paulo' };
 }
 function slotsFor(site, settings, date, serviceId, occupied, now, professionalId = '') {
@@ -149,7 +153,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     if (typeof config.publicAddress === 'string' && config.publicAddress) publicContact.publicAddress = config.publicAddress;
     if (config.whatsappEnabled === true && typeof publicContact.contactPhone === 'string' && /^55\d{10,11}$/.test(publicContact.contactPhone)) publicContact.whatsappEnabled = true;
     if (!config.enabled) return { enabled: false, services: [], ...publicContact };
-    const result = { professionals: (config.professionals || []).filter(p => p.active).map(p => ({ id: p.id, name: p.name })), team: !!config.professionals?.length, enabled: true, ...publicContact, services: config.services, timeZone: config.timeZone, today: today(now()), lastDate: today(now() + 60 * DAY) };
+    const result = { professionals: (config.professionals || []).filter(p => p.active).map(p => ({ id: p.id, name: p.name })), team: !!config.professionals?.length, enabled: true, ...customer.policy(config), ...publicContact, services: config.services, timeZone: config.timeZone, today: today(now()), lastDate: today(now() + 60 * DAY) };
     if (body.date && body.serviceId) {
       const date = bookingDate(body.date, now());
       const day = await dayRef(site.siteId, date).get();
@@ -177,15 +181,20 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
       const ownerUid = siteSnap.data().ownerUid;
       const bookingId = hash(`${site.siteId}:${b.requestKey}`);
       const ref = db.collection('bookings').doc(bookingId);
+      const managementHash = b.managementHash === undefined ? null : customer.binding(bookingId,b.managementHash);
       const existing = await tx.get(ref);
       if (!publicSiteIsCurrent(site, now())) fail("not-found", "Site indisponível.");
       if (existing.exists) {
+        if (existing.data().managementHash && existing.data().managementHash !== managementHash) fail('already-exists','Solicitação já registrada.');
         if (existing.data().fingerprint !== fingerprint) fail('already-exists', 'Esta solicitação já foi usada para outra reserva.');
         return { bookingId, code: bookingId.slice(0, 10).toUpperCase(), status: existing.data().status, date, time: b.time };
       }
       const setting = await tx.get(settingsRef(site.siteId));
       if (!setting.exists || !setting.data().enabled) fail('failed-precondition', 'A agenda não está aberta.');
       const config = setting.data();
+      const policy = customer.policy(config);
+      if (managementHash && (policy.onlineCancellation !== b.onlineCancellation || policy.cancellationHours !== b.cancellationHours))
+        fail('failed-precondition','A política de cancelamento mudou. Recarregue a página antes de reservar.');
       const day = await tx.get(dayRef(site.siteId, date));
       if ((day.data()?.bookingIds || []).length >= 300) fail('resource-exhausted', 'Este dia atingiu o limite de reservas. Fale com o estabelecimento.');
       const occupied = { ...(day.data()?.occupied || {}) };
@@ -197,7 +206,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
       const service = config.services.find(s => s.id === b.serviceId);
       const cells = [];
       for (let m = minutes(b.time); m < minutes(b.time) + service.duration; m += 15) { const cell = b.professionalId ? `${b.professionalId}:${m}` : String(m); occupied[cell] = bookingId; cells.push(cell); }
-      tx.set(ref, { siteId: site.siteId, ownerUid, slug: b.slug, date, time: b.time, service: service.name, duration: service.duration, priceCents: service.priceCents, professionalId: b.professionalId || '', professionalName: config.professionals?.find(p => p.id === b.professionalId)?.name || '', name: b.name.trim(), phone, status: 'confirmed', cells, fingerprint, createdAtMs: now(), consentAtMs: now() });
+      tx.set(ref, { ...(managementHash && {managementHash,...policy}), siteId: site.siteId, ownerUid, slug: b.slug, date, time: b.time, service: service.name, duration: service.duration, priceCents: service.priceCents, professionalId: b.professionalId || '', professionalName: config.professionals?.find(p => p.id === b.professionalId)?.name || '', name: b.name.trim(), phone, status: 'confirmed', cells, fingerprint, createdAtMs: now(), consentAtMs: now() });
       tx.set(dayRef(site.siteId, date), { siteId: site.siteId, ownerUid, date, occupied, bookingIds: [...new Set([...(day.data()?.bookingIds || []), bookingId])] });
       rates.forEach((s, i) => tx.set(rateRefs[i], { count: (s.data()?.count || 0) + 1, expiresAt: new Date(now() + 2 * DAY) }));
       return { bookingId, code: bookingId.slice(0, 10).toUpperCase(), status: 'confirmed', date, time: b.time };
@@ -236,7 +245,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
         // Older clients omit the preference. Never preserve it without a public phone.
         const whatsappEnabled = Boolean(config.contactPhone) && (config.whatsappEnabled ?? (old.whatsappEnabled === true));
         if (b.hours !== undefined) await syncHours(tx, db, siteId, a.site, b.hours);
-        tx.set(settingsRef(siteId), { ...config, publicAddress, dateOverrides, whatsappEnabled, slotInterval: config.slotInterval ?? old.slotInterval ?? 15, professionals: old.professionals || [], ownerUid: uid, updatedAtMs: now() });
+        tx.set(settingsRef(siteId), { ...config, ...customer.policy({...old,...config}), publicAddress, dateOverrides, whatsappEnabled, slotInterval: config.slotInterval ?? old.slotInterval ?? 15, professionals: old.professionals || [], ownerUid: uid, updatedAtMs: now() });
       });
       return { saved: true, hoursSaved: b.hours !== undefined };
     }
@@ -248,12 +257,7 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
         const booking = await tx.get(ref);
         if (!booking.exists || booking.data().siteId !== siteId || booking.data().ownerUid !== permission.site.ownerUid || (!permission.owner && booking.data().professionalId !== permission.professionalId)) fail('not-found', 'Reserva não encontrada.');
         const value = booking.data();
-        const refDay = dayRef(siteId, value.date);
-        const day = await tx.get(refDay);
-        const occupied = { ...(day.data()?.occupied || {}) };
-        for (const cell of value.cells) if (occupied[cell] === b.bookingId) delete occupied[cell];
-        tx.update(ref, { status: 'cancelled', cancelledAtMs: now() });
-        if (day.exists) tx.update(refDay, { occupied });
+        await customer.release(tx,ref,dayRef(siteId,value.date),value,b.bookingId,now(),permission.owner?'owner':'staff');
         return { cancelled: true };
       });
     }
@@ -271,13 +275,14 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
       if (storedSettings[key] !== undefined) settings[key] = storedSettings[key];
     }
     if (finalAccess.owner) {
+      Object.assign(settings,customer.policy(storedSettings));
       settings.whatsappEnabled = storedSettings.whatsappEnabled === true && typeof storedSettings.contactPhone === 'string' && /^55\d{10,11}$/.test(storedSettings.contactPhone);
       settings.publicAddress = storedSettings.publicAddress || '';
       settings.dateOverrides = storedSettings.dateOverrides || [];
     }
     return { role: finalAccess.owner ? 'owner' : 'staff',
-      ...(!finalAccess.owner && { professionalId: finalAccess.professionalId, professionalName: finalAccess.professionalName }), members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status }; }).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')) };
+      ...(!finalAccess.owner && { professionalId: finalAccess.professionalId, professionalName: finalAccess.professionalName }), members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status, ...(v.cancelledBy && {cancelledBy:v.cancelledBy,cancelledAtMs:v.cancelledAtMs}) }; }).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')) };
   }
-  return { availability, create, manage };
+  return { availability, create, manage, customer: customer.customerAccess({db,now,dayRef,settingsRef}) };
 }
 module.exports = { makeBookings, validateSettings, slotsFor, bookingDate, today };
