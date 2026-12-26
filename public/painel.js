@@ -360,6 +360,33 @@
 
   const user = await AF.requireUser(); // sem sessão, redireciona para o login
   $("#user-email").textContent = user.email || "";
+  const supportLink = $('#support-link');
+  if (!spark && supportLink) {
+    let last = 0, updates = [];
+    function showReplies() {
+      const unread = updates.some(({id,at}) => {
+        try { return Number(localStorage.getItem('af-read:'+user.uid+':'+id)) < at; }
+        catch { return true; }
+      });
+      supportLink.classList.toggle('unread',unread);
+      supportLink.textContent = unread ? 'Nova resposta do suporte · Ver chamados' : 'Meus chamados';
+    }
+    async function checkReplies() {
+      if (document.hidden || Date.now() - last < 30000) return;
+      last = Date.now();
+      try {
+        const {data} = await AF.functions.httpsCallable('manageSupport')({action:'updates'});
+        updates = data.updates || [];
+        showReplies();
+      } catch { /* O acesso aos chamados continua disponível mesmo sem o aviso. */ }
+    }
+    checkReplies();
+    document.addEventListener('visibilitychange',checkReplies);
+    window.addEventListener('pageshow',checkReplies);
+    window.addEventListener('storage',e=>{
+      if (e.key?.startsWith('af-read:'+user.uid+':')) showReplies();
+    });
+  }
   $("#logout-button").addEventListener("click", () => AF.signOut());
 
   async function loadTestPermission() {

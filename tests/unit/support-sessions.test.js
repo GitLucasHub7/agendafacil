@@ -52,3 +52,49 @@ test('chamados entre duas sessões, encerramento, reabertura e isolamento de ter
   const third=await session('other');
   assert.equal(third.el('article'),null);
 });
+
+test('activity ordering and panel notices are private and omit message text', async () => {
+  let now=100;
+  const handle=makeSupport({db:createFakeDb(),now:()=>++now});
+  const call=(uid,data)=>handle({auth:{uid,token:{email_verified:true,support:uid==='desk'}},data});
+  const create=key=>call('client',{action:'create',requestKey:key.repeat(32),category:'technical',message:'Solicitação de ajuda'});
+  const first=await create('a'), second=await create('b');
+  await call('desk',{action:'reply',id:first.id,requestKey:'c'.repeat(32),message:'Resposta de teste'});
+  assert.deepEqual((await call('client',{action:'list',recent:true})).tickets.map(t=>t.id),[first.id,second.id]);
+  assert.deepEqual((await call('client',{action:'updates'})).updates,[{id:first.id,at:now}]);
+  for (const uid of ['desk','other']) assert.deepEqual((await call(uid,{action:'updates'})).updates,[]);
+});
+
+test('protocol survives list failure and drafts survive a refresh', async t => {
+  const handle=makeSupport({db:createFakeDb()});
+  const auth={uid:'client',token:{email_verified:true}};
+  let offline=false;
+  const page=await loadPage('chamados.html',{
+    scripts:['firebase-config.js','auth-shared.js','chamados.js'],
+    config:{apiKey:'chave-de-teste-valida-123',projectId:'demo-agendafacil',authDomain:'x',appId:'y'},
+    state:{user:{uid:auth.uid,emailVerified:true},callables:{manageSupport:data=>{
+      if (offline && data.action==='list') throw Error('offline');
+      return handle({auth,data});
+    }}}
+  });
+  t.after(()=>page.w.close());
+  const el=s=>page.doc.querySelector(s);
+  await page.tick(50);
+  el('#new-ticket').click();
+  el('#ticket-form textarea').value='Não consegui abrir a agenda';
+  offline=true;
+  el('#ticket-form button').click();
+  await page.tick(50);
+  assert.match(el('#ticket-status').textContent,/AF-[A-F0-9]{16}/);
+  assert.match(el('#notice').textContent,/Não foi possível carregar/);
+  offline=false;
+  el('#follow').click();
+  await page.tick(40);
+  el('article textarea').value='Ainda escrevendo';
+  el('#refresh-tickets').click();
+  await page.tick(40);
+  assert.equal(el('article textarea').value,'Ainda escrevendo');
+  assert.equal(page.doc.querySelectorAll('article').length,1);
+  assert.equal(page.w.AF.safeNext('chamados.html?novo=1','no'),'chamados.html?novo=1');
+  assert.equal(page.w.AF.safeNext('https://example.org/chamados.html','no'),'no');
+});

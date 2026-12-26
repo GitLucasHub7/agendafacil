@@ -115,3 +115,6 @@
 .payment-confirmed{display:grid;gap:10px;background:#eef7ef;border:1px solid #afcbb3;color:#214c32}
 .payment-confirmed p{margin:0}
 .site-card:has(.payment-confirmed){scroll-margin-top:16px}
+
+#support-link{display:inline-flex;align-items:center;color:#344e41;min-height:44px;font-weight:600}
+#support-link.unread{padding:8px 14px;border-radius:12px;background:#e5f4e8}

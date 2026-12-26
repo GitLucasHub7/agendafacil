@@ -6,15 +6,25 @@ function makeSupport({ db, now = () => Date.now() }) {
     const auth = requireAuth(request), b = request.data || {};
     const staff = auth.token?.support === true;
     const fail = (code, message) => { throw new HttpsError(code, message); };
+    if (b.action === 'updates') {
+      // No painel, consultar somente os pedidos do próprio usuário, sem devolver mensagens.
+      const rows = await db.collection('supportTickets').where('ownerUid','==',auth.uid)
+        .orderBy('updatedAtMs','desc').orderBy('__name__','desc').limit(10).get();
+      return {updates:rows.docs.flatMap(d=>{
+        const last=d.data().replies?.at(-1);
+        return last?.from==='support' ? [{id:d.id,at:last.at}] : [];
+      })};
+    }
     if (b.action === 'list') {
+      const order = b.recent ? 'updatedAtMs' : 'createdAtMs';
       const query = staff ? db.collection('supportTickets') : db.collection('supportTickets').where('ownerUid', '==', auth.uid);
       if (b.cursor && (!Number.isSafeInteger(b.cursor.time) || !/^[a-f0-9]{64}$/.test(b.cursor.id || ''))) fail('invalid-argument', 'Página inválida.');
-      let page = query.orderBy('createdAtMs', 'desc').orderBy('__name__', 'desc');
+      let page = query.orderBy(order, 'desc').orderBy('__name__', 'desc');
       if (b.cursor) page = page.startAfter(b.cursor.time, b.cursor.id);
       const rows = await page.limit(50).get();
       const last = rows.docs.at(-1);
 
-      return { staff, cursor: rows.docs.length === 50 ? { time:last.data().createdAtMs, id:last.id } : null, tickets: rows.docs.map(d => { const v=d.data(); return { id:d.id, protocol:v.protocol, category:v.category, message:v.message, status:v.status, createdAtMs:v.createdAtMs, updatedAtMs:v.updatedAtMs, replies:(v.replies || []).map(({from,message,at})=>({from,message,at})) }; }).sort((a,b) => b.createdAtMs-a.createdAtMs) };
+      return { staff, cursor: rows.docs.length === 50 ? { time:last.data()[order], id:last.id } : null, tickets: rows.docs.map(d => { const v=d.data(); return { id:d.id, protocol:v.protocol, category:v.category, message:v.message, status:v.status, createdAtMs:v.createdAtMs, updatedAtMs:v.updatedAtMs, replies:(v.replies || []).map(({from,message,at})=>({from,message,at})) }; }) };
     }
     if (b.action === 'reply') {
       if (!staff && auth.token?.email_verified !== true) fail('failed-precondition','Confirme seu e-mail antes de responder.');

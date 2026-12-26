@@ -1,1 +1,39 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atendimento — AgendaFácil</title><link rel="stylesheet" href="auth.css"><link rel="stylesheet" href="pagamento.css"><link rel="stylesheet" href="chamados.css"></head><body><main class="payment-shell"><a href="suporte.html">Voltar ao suporte</a><h1>Seus chamados</h1><div id="support-app"><p>Não envie documentos, dados de cartão, senhas ou chaves. Até cinco novos pedidos por dia.</p><form id="ticket-form" hidden><label>Assunto <select name="category"><option value="technical">Problema no site</option><option value="billing">Pagamento ou cancelamento</option><option value="privacy">Privacidade e dados</option><option value="other">Outro</option></select></label><label>Descreva o pedido<textarea name="message" required minlength="10" maxlength="2000" rows="6"></textarea></label><button type="submit">Registrar pedido</button></form><p id="ticket-status" role="status"></p><button id="refresh-tickets" type="button" hidden>Atualizar chamados</button><p>As respostas ficam aqui. Atualize para ver novas mensagens. Responder a um chamado resolvido reabre o atendimento.</p><div id="ticket-list"></div><button id="more-tickets" type="button" hidden>Carregar mais chamados</button></div></main><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-functions-compat.js"></script><script src="firebase-config.js"></script><script src="app-mode.js"></script><script src="auth-shared.js"></script><script src="chamados.js"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atendimento — AgendaFácil</title>
+<link rel="stylesheet" href="chamados.css">
+</head>
+<body>
+<header><a href="suporte.html">← Central de ajuda</a><a href="painel.html">Meu painel</a></header>
+<main>
+<h1>Atendimento</h1>
+<div id="support-app">
+<nav aria-label="Chamados">
+<button id="inbox">Meus chamados</button>
+<button id="new-ticket">Novo chamado</button>
+</nav>
+<section id="receipt" hidden>
+<strong id="ticket-status" role="status"></strong>
+<div><button id="copy-code">Copiar protocolo</button><button id="follow">Acompanhar chamado</button></div>
+</section>
+<div id="compose" hidden>
+<form id="ticket-form" hidden>
+<label>Assunto<select name="category"><option value="technical">Problema no site</option><option value="billing">Pagamento ou cancelamento</option><option value="privacy">Privacidade e dados</option><option value="other">Outro</option></select></label>
+<label>Descreva seu pedido<textarea name="message" required minlength="10" maxlength="2000" rows="5" placeholder="O que aconteceu? Em qual tela?" aria-describedby="tip"></textarea></label>
+<small id="tip">De 10 a 2.000 caracteres. Não envie senhas, documentos, chaves ou dados de cartão.</small>
+<button type="submit">Registrar pedido</button>
+<small>Até cinco novos pedidos por dia.</small>
+</form>
+</div>
+<p id="notice" role="status">Carregando chamados…</p>
+<section id="history">
+<div class="tools"><span id="count"></span><button id="refresh-tickets" hidden>Atualizar</button></div>
+<div id="ticket-list"></div>
+<button id="more-tickets" hidden>Carregar mais chamados</button>
+</section>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-functions-compat.js"></script><script src="firebase-config.js"></script><script src="app-mode.js"></script><script src="auth-shared.js"></script><script src="chamados.js"></script></body></html>

@@ -1,90 +1,200 @@
 (async function () {
-  const root = document.getElementById('support-app');
+  const $ = id => document.getElementById(id);
+  const root = $('support-app'), form = $('ticket-form'), notice = $('notice');
+  const list = $('ticket-list'), more = $('more-tickets'), refresh = $('refresh-tickets');
   if (!AF.ready || AF.mode !== 'blaze') { root.textContent = 'Atendimento indisponível neste ambiente.'; return; }
-  try {
-    await AF.requireUser();
-    const call = async data => (await AF.functions.httpsCallable('manageSupport')(data)).data;
-    const form = document.getElementById('ticket-form'), message = document.getElementById('ticket-status');
-    let key = crypto.randomUUID(), busy = false;
-    const labels = { open:'Aberto', in_progress:'Em atendimento', resolved:'Resolvido' };
-    let cursor = null;
-    const refresh = document.getElementById('refresh-tickets');
-    const stamp = ms => new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-    const categories={billing:'Pagamento ou cancelamento',technical:'Problema no site',privacy:'Privacidade',other:'Outro'};
-    refresh.onclick=async()=>{
-      refresh.disabled=true;
-      try { await list(); message.textContent='Chamados atualizados.'; }
-      catch { message.textContent='Não foi possível atualizar os chamados.'; }
-      finally { refresh.disabled=false; }
-    };
-    function discussion(ticket) {
-      const thread=document.createElement('div');
-      function line(author,body,at,staff) {
-        const block=document.createElement('div'),who=document.createElement('strong'),copy=document.createElement('p');
-        block.className=staff?'answer support-answer':'answer';
-        who.textContent=author+' · '+stamp(at);
-        copy.textContent=body; block.append(who,copy); thread.append(block);
-      }
-      for(const r of ticket.replies || []) {
-        line(r.from==='support'?'Suporte':'Cliente',r.message,r.at,r.from==='support');
-      }
-      const reply=document.createElement('form'),field=document.createElement('textarea'),send=document.createElement('button'),notice=document.createElement('p');
-      field.rows=3;field.required=true;field.maxLength=1500;
-      field.setAttribute('aria-label','Responder ao chamado '+ticket.protocol);
-      field.placeholder='Escreva sua resposta sem dados sensíveis';
-      send.type='submit';send.textContent='Enviar resposta';
-      notice.setAttribute('role','status');
-      let requestKey=crypto.randomUUID();
-      reply.onsubmit=async event=>{
-        event.preventDefault();
-        if(send.disabled || !field.value.trim()) return;
-        send.disabled=true;field.disabled=true;
-        const body=field.value.trim();
-        try {
-          await call({action:'reply',id:ticket.id,message:body,requestKey});
-          field.value=''; requestKey=crypto.randomUUID();
-          notice.textContent='Resposta enviada.';
-          try { await list(); } catch { notice.textContent='Resposta enviada. Atualize os chamados para vê-la.'; }
-        } catch(err) {
-          notice.textContent=err.code==='functions/resource-exhausted'?err.message:'Não foi possível confirmar a resposta. Atualize antes de reenviar.';
-        } finally {send.disabled=false;field.disabled=false;}
+  let user;
+  try { user = await AF.requireUser(); }
+  catch { root.textContent = 'Entre na sua conta para acompanhar chamados.'; return; }
+  const call = async data => (await AF.functions.httpsCallable('manageSupport')(data)).data;
+  const labels = { open:'Aberto', in_progress:'Em atendimento', resolved:'Resolvido' };
+  const categories = {billing:'Pagamento ou cancelamento',technical:'Problema no site',privacy:'Privacidade',other:'Outro'};
+  const stamp = ms => ms ? new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}) : '';
+  const drafts = new Map(), read = new Map(), cards = new Map();
+  let key = crypto.randomUUID(), cursor, receipt, loading = 0, busy = false, lastFetch = 0;
+  function node(tag, text, cls) {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+  function tab(create) {
+    $('compose').hidden = !create;
+    $('history').hidden = create;
+    $('inbox').setAttribute('aria-pressed',String(!create));
+    $('new-ticket').setAttribute('aria-pressed',String(create));
+    if (create) $('receipt').hidden = true;
+  }
+  function showTab(create) {
+    tab(create);
+    history.replaceState(null,'',create?'chamados.html?novo=1':'chamados.html');
+  }
+  $('new-ticket').onclick = () => { showTab(true); notice.textContent=''; };
+  $('inbox').onclick = () => { showTab(false); update(); };
+  tab(new URLSearchParams(location.search).get('novo')==='1');
+
+  function discussion(ticket,staff) {
+    const thread=node('div');
+    const latest=ticket.replies?.at(-1);
+    const storageKey='af-read:'+user.uid+':'+ticket.id;
+    let seen=read.get(ticket.id) || 0;
+    try { seen=Math.max(seen,Number(localStorage.getItem(storageKey)) || 0); } catch {}
+    const incoming=staff?'customer':'support';
+    if (latest?.from===incoming && latest.at>seen) {
+      const badge=node('button','Nova resposta · Marcar como lida','unread');
+      badge.onclick=()=>{
+        read.set(ticket.id,latest.at);
+        try { localStorage.setItem(storageKey,String(latest.at)); } catch {}
+        badge.remove();
       };
-      reply.append(field,send,notice);thread.append(reply);
-      return thread;
+      thread.append(badge);
     }
-    const more = document.getElementById('more-tickets');
-    more.onclick=async()=>{ more.disabled=true; try { await list(true); } catch { message.textContent='Não foi possível carregar mais chamados.'; } finally { more.disabled=false; } };
-    async function list(append = false) {
-      const data = await call({ action:'list', ...(append && cursor ? {cursor} : {}) });
-      cursor=data.cursor; more.hidden=!cursor;
-      const target = document.getElementById('ticket-list'); if(!append) target.replaceChildren();
-      for (const ticket of data.tickets) {
-        const item = document.createElement('article'), title = document.createElement('h3'), text = document.createElement('p');
-        title.textContent = ticket.protocol + ' — ' + labels[ticket.status]; text.textContent = ticket.message;
-        const meta=document.createElement('small');
-        meta.textContent=(categories[ticket.category] || 'Atendimento')+' · '+stamp(ticket.createdAtMs);
-        item.append(title,meta,text,discussion(ticket));
-        if (data.staff) {
-          const select = document.createElement('select');
-          for (const [value,label] of Object.entries(labels)) { const option = document.createElement('option'); option.value=value; option.textContent=label; select.append(option); }
-          select.value=ticket.status; select.setAttribute('aria-label','Status do chamado '+ticket.protocol);
-          select.onchange=async()=>{ try { await call({action:'status',id:ticket.id,status:select.value}); await list(); } catch { message.textContent='Não foi possível atualizar o status.'; } };
-          item.append(select);
-        }
-        target.append(item);
-      }
-      if (!append && !data.tickets.length) target.textContent='Você ainda não tem chamados.';
+    function line(from, text, time, initial=false) {
+      const own=from!==incoming;
+      const block=node('div','', (initial?'question ':'answer ')+(from==='support'?'support-answer ':'')+(own?'own':''));
+      block.append(node('strong',(own?'Você':staff?'Cliente':'Suporte')+' · '+stamp(time)),node('p',text));
+      thread.append(block);
     }
-    form.hidden=false;
-    refresh.hidden=false;
-    form.onsubmit=async event=>{
-      event.preventDefault(); if(busy) return; busy=true; form.querySelector('button').disabled=true;
-      try { const result=await call({action:'create',requestKey:key,category:form.elements.category.value,message:form.elements.message.value});
-        message.textContent='Recebemos seu pedido. Protocolo '+result.protocol+'. Status: '+labels[result.status];
-        key=crypto.randomUUID(); form.reset(); await list();
-      } catch(err) { message.textContent=err.code==='functions/internal'?'Não foi possível registrar. Tente novamente.':err.message; }
-      finally { busy=false; form.querySelector('button').disabled=false; }
+    line('customer',ticket.message,ticket.createdAtMs,true);
+    for (const r of ticket.replies || []) line(r.from,r.message,r.at);
+    const draft=drafts.get(ticket.id) || {body:'',key:crypto.randomUUID()};
+    drafts.set(ticket.id,draft);
+    const reply=node('form'), field=node('textarea'), send=node('button','Enviar resposta'), feedback=node('p');
+    field.dataset.ticket=ticket.id;
+    field.rows=3; field.required=true; field.maxLength=1500; field.value=draft.body;
+    field.setAttribute('aria-label','Responder ao chamado '+ticket.protocol);
+    field.placeholder='Escreva sem incluir dados sensíveis';
+    field.oninput=()=>{draft.body=field.value;};
+    feedback.setAttribute('role','status');
+    if (ticket.status==='resolved' && !staff) reply.append(node('small','Ao responder, você reabre este chamado.'));
+    reply.onsubmit=async event=>{
+      event.preventDefault();
+      if (busy || !field.value.trim()) return;
+      draft.body=field.value;
+      busy=field.disabled=send.disabled=true;
+      try {
+        await call({action:'reply',id:ticket.id,message:draft.body.trim(),requestKey:draft.key});
+        field.value=draft.body='';
+        draft.key=crypto.randomUUID();
+        if (await update(false,'Resposta enviada.')) focusTicket(ticket.id);
+        else feedback.textContent='Resposta enviada. Atualize para ver a conversa.';
+      } catch(err) {
+        feedback.textContent=['functions/resource-exhausted','functions/failed-precondition','functions/already-exists'].includes(err.code)
+          ? err.message : 'Não foi possível confirmar o envio. Atualize antes de reenviar. Seu texto está nesta aba.';
+      } finally {busy=field.disabled=send.disabled=false;}
     };
-    try { await list(); } catch { message.textContent='Não foi possível carregar os chamados. Tente atualizar.'; }
-  } catch { root.textContent='Entre na sua conta para acompanhar chamados. O e-mail de suporte continua disponível.'; }
+    reply.append(field,send,feedback);
+    thread.append(reply);
+    return thread;
+  }
+
+  function card(ticket, staff) {
+    const item=node('article'), title=node('h3',ticket.protocol+' ');
+    item.tabIndex=-1;
+    title.append(node('span','— '+labels[ticket.status],ticket.status));
+    item.append(title,node('small',categories[ticket.category] || 'Atendimento'),discussion(ticket,staff));
+    if (staff) {
+      const select=node('select'), label=node('label','Status do atendimento');
+      for (const [value,text] of Object.entries(labels)) select.add(new Option(text,value));
+      select.value=ticket.status;
+      select.setAttribute('aria-label','Status do chamado '+ticket.protocol);
+      select.onchange=async()=>{
+        if (busy) { select.value=ticket.status; return; }
+        busy=select.disabled=true;
+        try {
+          await call({action:'status',id:ticket.id,status:select.value});
+          await update(false,'Status atualizado.');
+        } catch {
+          select.value=ticket.status;
+          notice.textContent='Não foi possível atualizar o status.';
+          notice.scrollIntoView?.({block:'nearest'});
+        } finally {busy=select.disabled=false;}
+      };
+      label.append(select); item.append(label);
+    }
+    cards.set(ticket.id,item);
+    return item;
+  }
+  function focusTicket(id) {
+    const item=cards.get(id);
+    item?.focus({preventScroll:true});
+    item?.scrollIntoView?.({block:'start'});
+  }
+  async function update(append=false, success='') {
+    const turn=++loading;
+    lastFetch=Date.now();
+    refresh.disabled=more.disabled=true;
+    try {
+      const data=await call({action:'list',recent:true,...(append && cursor ? {cursor} : {})});
+      if (turn!==loading) return false;
+      for (const field of list.querySelectorAll('article textarea')) {
+        const draft=drafts.get(field.dataset.ticket);
+        if (draft) draft.body=field.value;
+      }
+      const active=document.activeElement;
+      const focusLabel=active?.tagName==='TEXTAREA' && list.contains(active) && active.getAttribute('aria-label');
+      const start=active?.selectionStart, end=active?.selectionEnd;
+      cursor=data.cursor;
+      more.hidden=!cursor;
+      if (!append) { cards.clear(); list.replaceChildren(); }
+      for (const ticket of data.tickets) if (!cards.has(ticket.id)) list.append(card(ticket,data.staff));
+      if (!cards.size) list.textContent='Você ainda não tem chamados.';
+      $('count').textContent=data.staff?'Fila de atendimento':'Últimas conversas';
+      $('inbox').textContent=data.staff?'Atendimentos':'Meus chamados';
+      notice.textContent=success;
+      if (focusLabel) {
+        const field=[...list.querySelectorAll('textarea')].find(f=>f.getAttribute('aria-label')===focusLabel);
+        field?.focus({preventScroll:true});
+        field?.setSelectionRange(start,end);
+      }
+      return true;
+    } catch {
+      if(turn===loading) notice.textContent='Não foi possível carregar os chamados. Toque em Atualizar para tentar de novo.';
+      return false;
+    } finally { if(turn===loading) refresh.disabled=more.disabled=false; }
+  }
+  more.onclick=()=>{if(!busy) update(true);};
+  refresh.onclick=()=>{if(!busy) update(false,'Chamados atualizados.');};
+  function resume() {
+    if (!document.hidden && !busy && !refresh.disabled && !$('history').hidden && Date.now()-lastFetch>1500) update();
+  }
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('focus',resume);
+  window.addEventListener('pageshow',resume);
+  $('copy-code').onclick=async()=>{
+    try { await navigator.clipboard.writeText(receipt.protocol); $('copy-code').textContent='Protocolo copiado'; }
+    catch { notice.textContent='Selecione o protocolo acima e copie manualmente.'; }
+  };
+  $('follow').onclick=async()=>{
+    tab(false);
+    if (!cards.has(receipt.id)) await update();
+    if (cards.has(receipt.id)) { $('receipt').hidden=true; focusTicket(receipt.id); }
+  };
+  form.hidden=refresh.hidden=false;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if (busy) return;
+    const data={action:'create',requestKey:key,category:form.elements.category.value,message:form.elements.message.value};
+    busy=true;
+    for (const el of form.elements) el.disabled=true;
+    try {
+      receipt=await call(data);
+      key=crypto.randomUUID();
+      form.reset();
+      showTab(false);
+      $('ticket-status').replaceChildren('Pedido registrado!',node('span',receipt.protocol));
+      $('copy-code').textContent='Copiar protocolo';
+      $('receipt').hidden=false;
+      $('receipt').scrollIntoView?.({block:'nearest'});
+      await update();
+    } catch(err) {
+      notice.textContent=['functions/invalid-argument','functions/failed-precondition','functions/resource-exhausted','functions/already-exists'].includes(err.code)
+        ? err.message : 'Não foi possível confirmar o envio. Consulte Meus chamados antes de tentar novamente.';
+      notice.scrollIntoView?.({block:'nearest'});
+    } finally {
+      busy=false;
+      for (const el of form.elements) el.disabled=false;
+    }
+  };
+  await update();
 })();
