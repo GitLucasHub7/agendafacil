@@ -36,3 +36,11 @@ article label{margin-top:20px;border-top:1px solid #dae3da;padding-top:16px}
 @media(min-width:540px){form button{justify-self:end}}
 #ticket-status span{display:block;font:600 16px/1.8 monospace;user-select:all}
 #refund-fields{min-width:0;border:1px solid #c7d6cb;border-radius:12px;padding:12px}#refund-fields label{margin-top:10px}#refund-fields select{max-width:100%;min-width:0}
+
+.help-center .help-intro {margin:-4px 0 24px;max-width:58ch;color:#405e4d}
+.help-center nav {border:0;gap:6px;padding:5px;background:#e6efe7;border-radius:14px}
+.help-center nav button {border:0;border-radius:10px;color:#304d3d;padding:10px 6px}
+.help-center nav [aria-pressed=true] {background:#245c42;color:white}
+.help-center :is(article,#ticket-form) {box-shadow:0 5px 18px #13392509}
+.help-center :focus-visible {outline-color:#16633f}
+@media(max-width:370px){.help-center nav {display:grid;grid-template-columns:minmax(0,1fr)}}

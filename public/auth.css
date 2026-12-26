@@ -127,3 +127,99 @@ dialog input{display:block;box-sizing:border-box;padding:12px;width:100%;font:in
 dialog form .btn{min-height:48px;white-space:normal}
 dialog form .btn.secondary{color:#882f26;border-color:#ae776d}
 #panel-message{scroll-margin-block:30px;overflow-wrap:anywhere}
+
+/* Meu painel */
+.dashboard {
+  --ink:#163c2c; --muted:#506659; --line:#d9e5db; --paper:#fff; --purple:#205c42;
+  background:#f5f8f4; line-height:1.5;
+}
+.dashboard :is(a,summary,button,input):focus-visible {outline:3px solid #126448;outline-offset:3px}
+.dashboard a {color:var(--purple);text-underline-offset:3px}
+.dashboard .btn {border-radius:10px;min-height:44px;font-size:14px;color:white;text-align:center}
+.dashboard .btn.secondary {background:white;color:var(--purple);border-color:#b3cbbb}
+.dashboard .btn:not(.secondary):hover {background:#143e2c}
+.dashboard .btn.secondary:hover {background:#eff7f1}
+.dashboard .panel-header {flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px max(16px,calc((100% - 1024px)/2))}
+.dashboard .panel-user {gap:18px;font-size:14px;font-weight:600}
+#quick-help {display:inline-flex;align-items:center;min-height:44px}
+.dashboard .panel-main {max-width:1064px;padding:24px 20px 48px}
+.welcome {display:flex;align-items:center;justify-content:space-between;gap:12px;background:#deefe3;padding:22px 32px;border-radius:18px;margin-bottom:26px;overflow-wrap:anywhere}
+.welcome svg {flex:none}
+.welcome h1 {font:600 clamp(28px,4vw,42px)/1.15 var(--display-font);letter-spacing:-.035em;margin:0}
+.welcome p,.help-hub p {margin:7px 0 0;color:#365945;max-width:55ch}
+.dashboard .panel-top {align-items:center;margin-bottom:14px}
+.dashboard h2 {font-size:22px;margin:0;letter-spacing:-.025em;line-height:1.25}
+.dashboard .site-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.dashboard :is(.site-card,.team-link-card,.help-hub,.empty-state) {
+  border-radius:16px;box-shadow:0 5px 18px #13392509,0 1px 3px #13392506;
+}
+.dashboard .site-card {gap:14px;padding:24px 24px 6px}
+.dashboard .site-card:has(> :last-child:not(details)) {padding-bottom:22px}
+.dashboard .site-card small {font-size:14px}
+.dashboard .site-segment {margin-top:-10px}
+.dashboard .site-segment::first-letter {text-transform:uppercase}
+.dashboard .badge {justify-self:start;border-radius:20px;font-size:12px;padding:4px 11px;border:0;background:#edf0ee;color:#45534b}
+.dashboard .badge.published {background:#e1f4e7;color:#1c6039}
+.dashboard .badge.pending {background:#fff0ce;color:#754611}
+.dashboard .site-primary {grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.dashboard .site-primary .btn {font-size:15px;padding:6px;min-height:48px}
+.dashboard .site-primary .btn:first-child:not(.secondary)::before {
+  content:"";width:15px;height:14px;flex:none;margin-right:8px;border:1.5px solid;border-radius:3px;
+  background:linear-gradient(currentColor,currentColor) 0 3px/100% 1px no-repeat;
+}
+.dashboard .site-next-step {color:#22563d;background:#eff7f0;border-color:#d4e7d8}
+.dashboard .site-card summary,.account-settings summary {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;
+  padding:14px 0;font-size:15px;font-weight:600;min-height:48px;
+}
+.dashboard summary::-webkit-details-marker {display:none}
+.dashboard summary::after {content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;margin:-5px 5px 0 0}
+.dashboard details[open]>summary::after {transform:rotate(225deg);margin-top:4px}
+.site-options {border-top:1px solid var(--line);color:var(--purple)}
+.site-options[open] {padding-bottom:16px}
+.site-options small,.dashboard .site-url {display:block;margin-bottom:10px}
+.dashboard .site-url {padding:10px 0;font-size:15px}
+.dashboard .site-management {width:auto;border:0;color:var(--ink)}
+.site-tools .site-management:has(p) {width:100%}
+.dashboard .site-tools .site-management p {margin:0 0 12px}
+.dashboard .payment-feedback:not(.error) {background:#fffaef;border-color:#ecdaba;color:#694412;font-size:14px}
+.dashboard .panel-banner,#panel-message {border-radius:12px;overflow-wrap:anywhere}
+.dashboard #plan-notice {background:none;border:0;padding:0;margin:20px 0;color:var(--muted)}
+#panel-message:not([hidden]) {margin:16px 0;font-size:15px}
+.help-hub {display:flex;align-items:center;justify-content:space-between;gap:18px;background:white;padding:24px;border:1px solid var(--line);margin:24px 0 18px}
+.help-hub p,.account-settings p {font-size:15px}
+.help-options {display:grid;flex:none;max-width:290px;gap:4px;text-align:center;font-size:14px}
+.help-options a {justify-content:center}
+.account-settings {border-block:1px solid var(--line);overflow-wrap:anywhere}
+.account-settings[open] {padding-bottom:18px}
+.account-settings p {margin:0 0 14px}
+.dashboard #delete-account,.dashboard dialog .btn.secondary {color:#862e24;border-color:#be857e}
+.panel-footer {display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px}
+.panel-footer a {padding:12px 0}
+@media(max-width:810px) {
+  .dashboard .site-grid {grid-template-columns:minmax(0,1fr)}
+  .dashboard .panel-main {max-width:610px;padding:16px 14px 28px}
+  .welcome,.help-hub {padding:20px}
+  .welcome {margin-bottom:20px}
+  .welcome svg {width:96px;height:auto}
+  .welcome p {font-size:14px}
+  .help-hub {display:grid;gap:14px}
+  .help-options {max-width:none}
+  .dashboard .site-card {padding:18px 16px 4px;gap:13px}
+  .dashboard .site-card:has(> :last-child:not(details)) {padding-bottom:18px}
+  .dashboard .site-tools>* {flex:1 1 100%}
+  .dashboard .site-management button {width:100%}
+  .dashboard .panel-user {gap:10px}
+}
+@media(max-width:460px) {
+  .dashboard .site-primary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dashboard .site-primary .btn:first-child:not(.secondary) {grid-column:1/-1}
+  .dashboard .site-primary .btn:last-child:nth-child(2) {grid-column:1/-1}
+  .welcome svg {width:72px}
+  .welcome {padding:16px;gap:6px}
+  .dashboard .btn {font-size:14px;padding-inline:10px}
+  .dashboard .panel-header {padding:8px 14px;gap:4px}
+  .dashboard h2 {font-size:20px}
+  .panel-footer {gap:7px;font-size:13px}
+}
+@media(max-width:355px) {.welcome svg {display:none}}

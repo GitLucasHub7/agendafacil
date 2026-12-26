@@ -3,31 +3,47 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#6e56cf" />
-    <title>Meus sites — AgendaFácil</title>
+    <meta name="theme-color" content="#20563f" />
+    <title>Meu painel — AgendaFácil</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="auth.css" />
   </head>
-  <body class="auth-body">
+  <body class="auth-body dashboard">
     <header class="panel-header">
       <a href="/" class="app-brand" aria-label="AgendaFácil, início"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a>
-      <div class="panel-user"><span id="user-email"></span><button class="btn secondary" type="button" id="logout-button">Sair</button></div>
+      <div class="panel-user"><a href="#ajuda" id="quick-help">Ajuda</a><button class="btn secondary" type="button" id="logout-button">Sair</button></div>
     </header>
     <main class="panel-main">
-      <div class="panel-banner" id="plan-notice" role="status" hidden><strong>Assinatura de R$ 21,90 por mês, por site.</strong> O pagamento é concluído no Mercado Pago. Após a confirmação, seu site é publicado. Escolha cartão recorrente ou pagamento por período, sem renovação automática.</div>
       <div class="panel-banner" id="verify-banner" role="status" hidden>
         <strong>Confirme seu e-mail.</strong> Enviamos um link para <span id="verify-email"></span>. Você precisa confirmar para pagar e publicar.
         <button class="auth-link" type="button" id="resend-verification">Reenviar e-mail</button>
         <button class="auth-link" type="button" id="check-verification">Já confirmei</button>
       </div>
+      <section class="welcome" aria-labelledby="welcome-title">
+        <div>
+          <h1 id="welcome-title">Olá! Que bom ter você aqui.</h1>
+          <p>Confira suas reservas e organize o dia de trabalho.</p>
+        </div>
+        <svg aria-hidden="true" width="168" height="110" viewBox="0 0 168 110" fill="none">
+          <path fill="#bedfc9" d="M32 94C-5 64 24 21 57 25s51-36 83 2 4 84-41 71Z"/>
+          <g transform="rotate(-8 80 52)" stroke="#194e38" stroke-width="2.5" stroke-linecap="round">
+            <rect x="39" y="22" width="86" height="72" rx="10" fill="#286747"/>
+            <rect x="35" y="18" width="86" height="72" rx="10" fill="#fffef8"/>
+            <path d="M35 40h86M54 10v16m48-16v16"/>
+            <path d="M51 53h6m13 0h6m13 0h6M51 66h6m13 0h6M51 78h6" stroke-width="6" stroke="#87b89d"/>
+            <circle cx="111" cy="78" r="20" fill="#ffdb83"/>
+            <path d="m102 78 6 6 12-13" stroke-width="4" stroke-linejoin="round"/>
+          </g>
+          <path stroke="#317455" stroke-width="3" stroke-linecap="round" d="m134 19 6-9m0 16 12-3M22 65l-10-5m9 14-11 3"/>
+        </svg>
+      </section>
       <div class="panel-top">
-        <h1>Meus sites</h1>
+        <h2>Meus sites</h2>
         <a class="btn" href="editor.html" id="new-site">+ Novo site</a>
       </div>
-      <a href="chamados.html" id="support-link">Meus chamados</a>
       <p class="auth-message" id="panel-message" role="status" aria-live="polite" hidden></p>
       <p class="empty-state" id="loading-state" role="status">Carregando seus sites…</p>
       <section class="site-grid" id="site-list" aria-label="Lista de sites"></section>
@@ -40,12 +56,24 @@
         <p>Consulte suas reservas sem precisar contratar uma assinatura.</p>
         <div id="my-team-links" class="site-grid"></div>
       </section>
-      <section class="danger-zone" aria-labelledby="danger-title">
-        <h2 id="danger-title">Conta</h2>
-        <p>Para excluir sua conta, aguarde o fim do acesso pago e a conclusão dos chamados financeiros. <a href="chamados.html">Meus chamados</a></p>
-        <button class="btn secondary" type="button" id="delete-account">Excluir minha conta</button>
+      <div class="panel-banner" id="plan-notice" role="status" hidden><strong>Assinatura de R$ 21,90 por mês, por site.</strong> O pagamento é concluído no Mercado Pago. Após a confirmação, seu site é publicado. Escolha cartão recorrente ou pagamento por período, sem renovação automática.</div>
+      <section class="help-hub" id="ajuda" aria-labelledby="help-title">
+        <div>
+          <h2 id="help-title">Central de ajuda</h2>
+          <p>Tire dúvidas sobre a agenda, o site ou um pagamento. Acompanhe as respostas pelo protocolo e consulte seu histórico.</p>
+        </div>
+        <div class="help-options">
+          <a class="btn secondary" href="chamados.html?novo=1">Solicitar ajuda</a>
+          <a href="chamados.html" id="support-link" aria-live="polite">Acompanhar solicitações</a>
+        </div>
       </section>
-      <p><a href="/suporte.html">Suporte</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Uso do serviço</a></p>
+      <details class="account-settings">
+        <summary>Configurações da conta</summary>
+        <p id="user-email"></p>
+        <p>Para excluir sua conta, aguarde o fim do acesso pago e a conclusão dos chamados financeiros. <a href="chamados.html">Acompanhar solicitações</a></p>
+        <button class="btn secondary" type="button" id="delete-account">Excluir minha conta</button>
+      </details>
+      <p class="panel-footer"><a href="/suporte.html">Suporte</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Uso do serviço</a></p>
     </main>
     <dialog id="stop-dialog" aria-labelledby="stop-title">
       <form method="dialog">
@@ -77,6 +105,6 @@
     <script src="firebase-config.js"></script>
     <script src="app-mode.js"></script>
     <script src="auth-shared.js"></script>
-    <script src="painel.js?v=20261127-1"></script>
+    <script src="painel.js?v=dashboard-2"></script>
   </body>
 </html>

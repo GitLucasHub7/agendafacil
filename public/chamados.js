@@ -140,7 +140,7 @@
       for (const ticket of data.tickets) if (!cards.has(ticket.id)) list.append(card(ticket,data.staff));
       if (!cards.size) list.textContent='Você ainda não tem chamados.';
       $('count').textContent=data.staff?'Fila de atendimento':'Últimas conversas';
-      $('inbox').textContent=data.staff?'Atendimentos':'Meus chamados';
+      $('inbox').textContent=data.staff?'Atendimentos':'Acompanhar solicitações';
       notice.textContent=success;
       if (focusLabel) {
         const field=[...list.querySelectorAll('textarea')].find(f=>f.getAttribute('aria-label')===focusLabel);
@@ -208,7 +208,7 @@
       await update();
     } catch(err) {
       notice.textContent=['functions/invalid-argument','functions/failed-precondition','functions/resource-exhausted','functions/already-exists'].includes(err.code)
-        ? err.message : 'Não foi possível confirmar o envio. Consulte Meus chamados antes de tentar novamente.';
+        ? err.message : 'Não foi possível confirmar o envio. Consulte o histórico de solicitações antes de tentar novamente.';
       notice.scrollIntoView?.({block:'nearest'});
     } finally {
       busy=false;

@@ -194,11 +194,16 @@ test("painel: estado real da assinatura em cada site, isolado por usuário", asy
   assert.deepEqual([...activeCard.querySelectorAll(".site-primary a")].map(a => [a.textContent, a.getAttribute("href")]), [
     ["Ver reservas", "agenda.html?site=S1aaaaaaaaaa"],
     ["Editar site", "editor.html?site=S1aaaaaaaaaa"],
+    ["Abrir site", "/s/site-ativo"],
   ]);
-  const management = activeCard.querySelector("details.site-management");
+  const management = activeCard.querySelector("details.site-options");
   assert.equal(management.open, false);
-  assert.equal(management.querySelector("summary").textContent, "Gerenciar assinatura");
-  assert.equal(management.querySelector("button").textContent, "Cancelar assinatura");
+  assert.ok(management.querySelector('a[href*="reembolso="]'));
+  assert.equal(panel.doc.querySelector('#delete-account').closest('details').open, false);
+  assert.equal(panel.doc.querySelector('#support-link').textContent, 'Acompanhar solicitações');
+  assert.ok(panel.doc.querySelector('.help-hub a[href="chamados.html?novo=1"]'));
+  assert.equal(management.querySelector("summary").textContent, "Configurações e pagamentos");
+  assert.equal(management.querySelector(".site-management button").textContent, "Cancelar assinatura");
   assert.equal(activeCard.querySelector(".site-next-step a").textContent, "Configurar agenda");
   assert.equal(cardOf(panel, 'Site Ativo').querySelector('.site-next-step a').getAttribute('href'), 'agenda.html?site=S1aaaaaaaaaa#configuracoes');
   assert.match(cardOf(panel, 'Site Ativo').querySelector('.site-next-step').textContent, /Receber agendamentos online/);
@@ -565,4 +570,41 @@ test('painel: assinatura e mês avulso pendentes têm orientações diferentes',
   await panel.tick(60);
   assert.match(cardOf(panel,'Site Pendente').textContent,/Um mês sem renovação/);
   assert.match(cardOf(panel,'Site Suspenso').textContent,/Assinatura com cartão/);
+});
+
+test("painel: controles de renovação, acesso e avisos respeitam a situação de cada contrato", async () => {
+  const cases = [
+    ["Mensal", "active", true, "Assinatura ativa", true],
+    ["Avulso", "active", true, "Período pago", false, { billingMode: "manual" }],
+    ["Atraso", "past_due", true, "Pagamento em atraso", true],
+    ["Até o fim", "cancelled", true, "Cancelada (no ar até o fim do período)", false],
+    ["Encerrado", "cancelled", false, "Cancelada", false],
+    ["Autorizado", "suspended", false, "Suspenso", true, { mpStatus: "authorized", statusReason: "refund" }],
+    ["Expirado", "suspended", false, "Suspenso", false, { statusReason: "manual_expired" }],
+    ["Contestado", "suspended", false, "Suspenso", false, { statusReason: "chargeback" }],
+    ["Recusado", "suspended", false, "Suspenso", false, { statusReason: "payment_failed" }],
+  ];
+  const docs = {};
+  cases.forEach(([name, status, published, , , extra], i) => {
+    const siteId = "SITE00000000" + i;
+    const subscriptionId = "SUB" + i;
+    docs["sites/" + siteId] = { ...site, ownerUid: "u1", name, published, publishedSlug: "site-" + i, subscriptionId };
+    docs["subscriptions/" + subscriptionId] = {
+      ownerUid: "u1", siteId, status, accessUntil: futureMs, currentPeriodEnd: futureMs, ...extra,
+    };
+  });
+  const panel = await loadPage("painel.html", { scripts: PANEL, config: VALID, state: { user: verifiedUser, docs } });
+  await panel.tick(50);
+  for (const [name, , published, label, stop] of cases) {
+    const card = cardOf(panel, name);
+    assert.equal(card.querySelector(".badge").textContent, label, name);
+    assert.equal(!!buttonByText(panel, card, "Abrir site"), published, name);
+    assert.equal(!!buttonByText(panel, card, "Cancelar assinatura"), stop, name);
+    assert.equal(card.querySelector(".site-options").open, name === "Autorizado", name);
+    assert.ok(card.querySelector('.site-options a[href*="reembolso="]'), name);
+  }
+  assert.equal(buttonByText(panel, cardOf(panel, "Autorizado"), "Assinar de novo"), undefined);
+  assert.match(cardOf(panel, "Contestado").textContent, /contestação/);
+  assert.match(cardOf(panel, "Recusado").textContent, /encerrou as tentativas/);
+  assert.match(cardOf(panel, "Expirado").textContent, /fim do período/);
 });

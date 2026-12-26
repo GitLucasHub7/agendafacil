@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atendimento — AgendaFácil</title>
+<title>Central de ajuda — AgendaFácil</title>
 <link rel="stylesheet" href="chamados.css">
 </head>
-<body>
-<header><a href="suporte.html">← Central de ajuda</a><a href="painel.html">Meu painel</a></header>
+<body class="help-center">
+<header><a href="suporte.html">← Guia de ajuda</a><a href="painel.html">Meu painel</a></header>
 <main>
-<h1>Atendimento</h1>
+<h1>Central de ajuda</h1>
+<p class="help-intro">Conte o que aconteceu ou consulte uma solicitação. Cada pedido recebe um protocolo e guarda o histórico da conversa com o suporte.</p>
 <div id="support-app">
 <nav aria-label="Chamados">
-<button id="inbox">Meus chamados</button>
-<button id="new-ticket">Novo chamado</button>
+<button id="inbox">Acompanhar solicitações</button>
+<button id="new-ticket">Solicitar ajuda</button>
 </nav>
 <section id="receipt" hidden>
 <strong id="ticket-status" role="status"></strong>
-<div><button id="copy-code">Copiar protocolo</button><button id="follow">Acompanhar chamado</button></div>
+<div><button id="copy-code">Copiar protocolo</button><button id="follow">Acompanhar solicitação</button></div>
 </section>
 <div id="compose" hidden>
 <form id="ticket-form" hidden>

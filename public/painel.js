@@ -190,6 +190,7 @@
     const info = describe(site, sub);
     const primary = primaryActions(id);
     const actions = el("div", { class: "site-actions" });
+    const tools = el('div', {class:'site-actions site-tools'});
     const edit = () => el("a", { class: "btn secondary", href: `editor.html?site=${encodeURIComponent(id)}`, text: "Continuar editando" });
 
     const confirmed = site.published && typeof site.publishedSlug === 'string' &&
@@ -198,11 +199,11 @@
     if (site.published && typeof site.publishedSlug === "string") {
       const path = `/s/${encodeURIComponent(site.publishedSlug)}`;
       publicUrl = `${location.origin}${path}`;
-      if (!confirmed) actions.append(el("a", { class: "btn", href: path, target: "_blank", rel: "noopener", text: "Abrir site" }));
-      actions.append(button("Copiar link", async () => {
+      tools.append(button("Copiar link", async () => {
         try { await navigator.clipboard.writeText(publicUrl); say("Link copiado."); } catch { say(publicUrl); }
       }, true));
-      primary.append(el("a", { class: "btn secondary", href: `editor.html?site=${encodeURIComponent(id)}`, text: site.publishedHash && site.publishedHash !== site.contentHash ? "Editar (há alterações não publicadas)" : "Editar site" }));
+      primary.append(el("a", { class: "btn secondary", href: `editor.html?site=${encodeURIComponent(id)}`, text: site.publishedHash && site.publishedHash !== site.contentHash ? "Editar site (há alterações não publicadas)" : "Editar site" }));
+      primary.append(el("a", { class: "btn secondary", href: path, target: "_blank", rel: "noopener", text: "Abrir site" }));
     }
     if (info.kind === "draft") {
       if (!publicUrl) primary.append(edit());
@@ -211,7 +212,7 @@
         start.disabled = testActionsInFlight.has(id);
         actions.append(start);
       }
-      actions.append(button("Excluir rascunho", () => removeDraft(id, site), true));
+      tools.append(button("Excluir rascunho", () => removeDraft(id, site), true));
     } else if (spark) {
       // Sem Cloud Functions não há como assinar, sincronizar ou cancelar: só mostramos o que funciona.
       if (!site.published) primary.append(edit());
@@ -227,9 +228,8 @@
     const recurring = sub?.billingMode !== 'manual';
     const stillAuthorized = recurring && sub?.mpStatus==='authorized' && !sub.requestedCancel;
     if (recurring && (['active','past_due'].includes(info.kind) || stillAuthorized)) {
-      const manage = el('details', {class:'site-management'}, [el('summary',{text:'Gerenciar assinatura'})]);
+      const manage = el('div', {class:'site-management'});
       if (info.kind==='suspended') {
-        manage.open=true;
         manage.append(el('p',{text:'O site está suspenso, mas ainda há uma autorização de renovação. Confira antes de assinar novamente.'}));
       }
       const stop=button('Cancelar assinatura',async()=>{
@@ -247,11 +247,11 @@
         } finally { cancelling.delete(id); stop.disabled=false; }
       },true);
       stop.disabled=cancelling.has(id);
-      manage.append(el('p',{text:info.note}),stop);
-      actions.append(manage);
+      manage.append(stop);
+      tools.append(manage);
     }
     if (sub && info.kind!=='draft') {
-      actions.append(el('a',{class:'btn secondary',href:'chamados.html?novo=1&reembolso='+encodeURIComponent(id),text:'Solicitar reembolso'}));
+      tools.append(el('a',{class:'btn secondary',href:'chamados.html?novo=1&reembolso='+encodeURIComponent(id),text:'Solicitar reembolso'}));
     }
     if (info.kind === "suspended") {
       actions.append(button("Atualizar status", async () => { await call("syncSubscription", { siteId: id }, "Status atualizado."); }));
@@ -271,18 +271,22 @@
       ...(confirmed ? [el('section',{class:'payment-confirmed'},[
         el('strong',{role:'status',text:'Pagamento confirmado! Seu site está no ar.'}),
         el('p',{text:'Confira seus horários e ative as reservas se a agenda ainda estiver fechada.'}),
-        el('a',{class:'btn',href:'agenda.html?site='+encodeURIComponent(id)+'#configuracoes',text:'Configurar minha agenda'}),
-        el('a',{class:'btn secondary',href:publicUrl,target:'_blank',rel:'noopener',text:'Ver meu site'})
+        el('a',{class:'btn',href:'agenda.html?site='+encodeURIComponent(id)+'#configuracoes',text:'Configurar minha agenda'})
       ])] : []),
+      el('small',{class:'site-segment',text:R.getSegment(site).label.toLocaleLowerCase('pt-BR')}),
       primary,
-      el("small", { text: `${R.getSegment(site).label} · endereço /s/${site.published ? site.publishedSlug || site.slug || "" : R.slugify(site.name)}` }),
-      publicUrl ? el("a", { class: "site-url", href: publicUrl, target: "_blank", rel: "noopener", text: publicUrl }) : el("small", { text: "Ainda não publicado." }),
+      ...(!publicUrl ? [el('small',{text:'Ainda não publicado. Sugestão de endereço /s/'+R.slugify(site.name)})] : []),
       info.kind === 'pending'
         ? el('p', { id:'payment-check-' + id, class:'auth-message payment-feedback' + (check?.error ? ' error' : ''), role:'status', text:check?.text || info.note })
         : el("small", { text: info.note }),
       ...(publicUrl && !spark ? [onboarding(id, publicUrl, ['active','manual_active','cancelled_active'].includes(info.kind), confirmed)] : []),
-      el("small", { text: `Atualizado: ${site.updatedAt && site.updatedAt.toDate ? site.updatedAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}` }),
       actions,
+      el('details',{class:'site-options',...(info.kind==='suspended' && tools.querySelector('.site-management') ? {open:''} : {})},[
+        el('summary',{text:sub && info.kind!=='draft' && !spark ? 'Configurações e pagamentos' : 'Configurações do site'}),
+        ...(publicUrl ? [el('a',{class:'site-url',href:publicUrl,target:'_blank',rel:'noopener',text:publicUrl})] : []),
+        el("small", { text: `Atualizado: ${site.updatedAt && site.updatedAt.toDate ? site.updatedAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}` }),
+        tools,
+      ]),
     ]);
   }
 
@@ -311,12 +315,12 @@
     const actions = el("div", { class: "site-actions" });
     if (active) {
       const link = "/s/" + encodeURIComponent(test.slug);
-      actions.append(el("a", { class: "btn", href: link, target: "_blank", rel: "noopener", text: "Abrir site de teste" }));
       actions.append(button("Copiar link de teste", async () => {
         const url = location.origin + link;
         try { await navigator.clipboard.writeText(url); say("Link de teste copiado."); } catch { say(url); }
       }, true));
       primary.append(el("a", { class: "btn secondary", href: "editor.html?site=" + encodeURIComponent(id), text: "Editar site de teste" }));
+      primary.append(el("a", { class: "btn secondary", href: link, target: "_blank", rel: "noopener", text: "Abrir site de teste" }));
     }
     if (canPublishTest && active) {
       const stop = button("Encerrar teste", () => runTestAction(id, "stop", stop), true);
@@ -328,7 +332,7 @@
       el("h2", { text: site.name || "Sem nome" }),
       primary,
       el("small", { text: active ? "Disponível até " + expiry + " (Brasília). Quem tiver o link pode abrir. Use só dados fictícios." : "Fora do ar. O histórico é mantido. Para testar novamente, crie outro rascunho." }),
-      actions,
+      ...(active ? [el('details',{class:'site-options'},[el('summary',{text:'Configurações do teste'}),actions])] : []),
     ]);
   }
 
@@ -364,7 +368,7 @@
     $('#plan-notice').hidden = onlyStaff || (!sites.length && (teamsPending || !loaded.sites));
     $('#empty-state').hidden = teamsPending || !loaded.sites || !!sites.length || onlyStaff;
     const top = $('.panel-top');
-    top.querySelector('h1').hidden = onlyStaff;
+    top.querySelector('h2').hidden = onlyStaff;
     top.classList.toggle('staff-secondary', onlyStaff);
     $('#new-site').textContent = onlyStaff ? 'Criar meu próprio site' : '+ Novo site';
     if (onlyStaff) top.before(section);
@@ -390,6 +394,8 @@
 
   const user = await AF.requireUser(); // sem sessão, redireciona para o login
   $("#user-email").textContent = user.email || "";
+  const firstName = user.displayName?.trim().split(/\s+/)[0];
+  if (firstName) $('#welcome-title').textContent = 'Olá, ' + firstName + '!';
   const supportLink = $('#support-link');
   if (!spark && supportLink) {
     let last = 0, updates = [];
@@ -399,7 +405,8 @@
         catch { return true; }
       });
       supportLink.classList.toggle('unread',unread);
-      supportLink.textContent = unread ? 'Nova resposta do suporte · Ver chamados' : 'Meus chamados';
+      supportLink.textContent = unread ? 'Nova resposta do suporte · Acompanhar solicitações' : 'Acompanhar solicitações';
+      $('#quick-help').textContent = unread ? 'Ajuda · Nova resposta' : 'Ajuda';
     }
     async function checkReplies() {
       if (document.hidden || Date.now() - last < 30000) return;
