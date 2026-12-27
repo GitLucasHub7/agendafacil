@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#6e56cf" />
+    <meta name="theme-color" content="#205c42" />
     <title>Crie seu site de agendamentos — AgendaFácil</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,54 +11,67 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="checkout.css" />
     <link rel="stylesheet" href="auth.css" />
+    <link rel="stylesheet" href="editor.css" />
   </head>
-  <body>
+  <body class="site-editor">
     <header class="app-header">
       <a href="painel.html" class="app-brand" aria-label="AgendaFácil, meus sites"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a>
-      <div class="header-progress"><span id="progress-label">PASSO 1 DE 4</span><div><i id="progress-bar"></i></div></div>
-      <div class="header-account"><span class="save-status" id="save-status" role="status" aria-live="polite"></span><a class="help-button" href="painel.html">Meus sites</a> <button class="help-button" id="help-button">Precisa de ajuda?</button> <button class="help-button" id="logout-button" type="button">Sair</button></div>
+      <div class="header-progress"><span aria-live="polite" id="progress-label">Etapa 1 de 4</span><div><i id="progress-bar"></i></div></div>
+      <div class="header-account"><span class="save-status" id="save-status" role="status" aria-live="polite"></span><a class="help-button" href="painel.html">Meu painel</a> <button class="help-button" id="help-button">Ajuda</button> <button class="help-button" id="logout-button" type="button">Sair</button></div>
     </header>
 
     <main class="builder-shell">
       <aside class="builder-sidebar">
-        <div class="sidebar-copy"><p>CRIE EM POUCOS MINUTOS</p><h1>Seu site.<br><em>Do seu jeito.</em></h1><span>Escolha o que combina com seu negócio. A prévia muda enquanto você cria.</span></div>
+        <div class="sidebar-copy"><h1>Seu site, do seu jeito</h1><span>Acompanhe as mudanças na prévia enquanto edita.</span></div>
         <nav class="step-navigation" aria-label="Etapas de criação">
-          <button class="step-link active" data-step-link="1"><span>01</span><strong>Seu negócio<small>Segmento e nome</small></strong><b>✓</b></button>
-          <button class="step-link" data-step-link="2"><span>02</span><strong>Sua identidade<small>Logo e cores</small></strong><b>✓</b></button>
-          <button class="step-link" data-step-link="3"><span>03</span><strong>Sua agenda<small>Jeito de atender</small></strong><b>✓</b></button>
-          <button class="step-link" data-step-link="4"><span>04</span><strong>Publicar<small>Seu site pronto</small></strong><b>✓</b></button>
+          <button class="step-link active" data-step-link="1" aria-current="step"><span>01</span><strong>Seu negócio<small>Segmento e nome</small></strong><b>✓</b></button>
+          <button class="step-link" data-step-link="2" aria-disabled="true"><span>02</span><strong>Sua identidade<small>Logo e cores</small></strong><b>✓</b></button>
+          <button class="step-link" data-step-link="3" aria-disabled="true"><span>03</span><strong>Sua agenda<small>Jeito de atender</small></strong><b>✓</b></button>
+          <button class="step-link" data-step-link="4" aria-disabled="true"><span>04</span><strong>Publicar<small>Revisão final</small></strong><b>✓</b></button>
         </nav>
         <div class="sidebar-foot"><span>✓</span><p>Seu rascunho é salvo na sua conta.</p></div>
       </aside>
 
       <section class="builder-content">
-        <div class="mobile-stepper"><span id="mobile-step-number">1/4</span><div><i id="mobile-progress"></i></div></div>
+        <div class="mobile-stepper"><span aria-live="polite" id="mobile-step-number">Etapa 1 de 4</span><div><i id="mobile-progress"></i></div></div>
 
         <section class="builder-step active" data-step="1">
-          <div class="step-intro"><p>VAMOS COMEÇAR</p><h2>Qual é o seu <em>negócio?</em></h2><span>Isso deixa seu site com os textos e serviços certos desde o início.</span></div>
+          <div class="step-intro"><h2>Seu negócio</h2><span>Escolha o segmento e dê um nome ao seu site.</span>
+            <svg aria-hidden="true" width="106" height="84" viewBox="0 0 106 84" fill="none">
+              <path fill="#bedfc9" d="M10 64C-5 29 23 21 39 17S81-9 97 25 89 84 53 76 21 88 10 64Z"/>
+              <g stroke="#194e38" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="21" y="25" width="64" height="46" rx="4" fill="#fffef8"/>
+                <path d="M29 70V46h16v24" fill="#87b89d"/>
+                <rect x="54" y="46" width="22" height="15" rx="2" fill="#deefe3"/>
+                <path d="M26 13h54l9 18H17Z" fill="#ffdb83"/>
+                <path d="M17 31a9 9 0 0 0 18 0l5-18m13 0v18a9 9 0 0 0 18 0l-5-18" fill="#ffdb83"/>
+                <path d="M40 13h13v18a9 9 0 0 1-18 0Zm26 0h14l9 18a9 9 0 0 1-18 0Z" fill="#fffef8"/>
+                <path d="M14 71h78M60 55l4-4m3 5 4-4"/>
+              </g>
+            </svg></div>
           <div class="segment-grid" id="segment-grid">
-            <button class="segment-card selected" data-segment="barbershop"><span class="segment-icon">✂</span><strong>Barbearia</strong><small>Cortes, barba e estilo</small></button>
-            <button class="segment-card" data-segment="nails"><span class="segment-icon">✦</span><strong>Manicure</strong><small>Unhas e cuidados</small></button>
-            <button class="segment-card" data-segment="salon"><span class="segment-icon">◒</span><strong>Salão de beleza</strong><small>Cabelo e beleza</small></button>
-            <button class="segment-card" data-segment="aesthetics"><span class="segment-icon">◌</span><strong>Estética</strong><small>Tratamentos e bem-estar</small></button>
-            <button class="segment-card" data-segment="tattoo"><span class="segment-icon">✧</span><strong>Tatuagem</strong><small>Arte e personalidade</small></button>
-            <button class="segment-card" data-segment="other"><span class="segment-icon">＋</span><strong>Outro serviço</strong><small>Personalize como quiser</small></button>
+            <button class="segment-card selected" data-segment="barbershop"><span class="segment-icon" aria-hidden="true">✂</span><strong>Barbearia</strong><small>Cortes, barba e estilo</small></button>
+            <button class="segment-card" data-segment="nails"><span class="segment-icon" aria-hidden="true">✦</span><strong>Manicure</strong><small>Unhas e cuidados</small></button>
+            <button class="segment-card" data-segment="salon"><span class="segment-icon" aria-hidden="true">◒</span><strong>Salão de beleza</strong><small>Cabelo e beleza</small></button>
+            <button class="segment-card" data-segment="aesthetics"><span class="segment-icon" aria-hidden="true">◌</span><strong>Estética</strong><small>Tratamentos e bem-estar</small></button>
+            <button class="segment-card" data-segment="tattoo"><span class="segment-icon" aria-hidden="true">✧</span><strong>Tatuagem</strong><small>Arte e personalidade</small></button>
+            <button class="segment-card" data-segment="other"><span class="segment-icon" aria-hidden="true">＋</span><strong>Outro serviço</strong><small>Personalize como quiser</small></button>
           </div>
           <div class="field-card name-card"><label for="business-name">Como seu negócio se chama?</label><div class="text-field"><span id="name-field-icon">✂</span><input id="business-name" required minlength="3" maxlength="45" aria-describedby="business-name-hint business-name-error" value="Maicon do Corte" placeholder="Ex.: Studio da Ana" /></div><small id="business-name-hint">Esse nome aparece no topo do seu site.</small><p id="business-name-error" role="status"></p></div>
         </section>
 
         <section class="builder-step" data-step="2" hidden>
-          <div class="step-intro"><p>DEIXE COM A SUA CARA</p><h2>Vamos criar sua <em>identidade.</em></h2><span>Escolha uma marca, cores e um estilo que seus clientes vão reconhecer.</span></div>
+          <div class="step-intro"><h2>Sua identidade</h2><span>Escolha a logo, a cor dos botões e o fundo do site.</span></div>
           <div class="identity-layout">
-            <div class="identity-block"><div class="block-title"><strong>Sua logo</strong><small>Escolha uma opção ou envie a sua.</small></div><div class="logo-options" id="logo-options"><button class="logo-choice selected" data-logo="initial"><span class="logo-initial">M</span><small>Inicial</small></button><button class="logo-choice" data-logo="scissors"><span>✂</span><small>Clássica</small></button><button class="logo-choice" data-logo="star"><span>✦</span><small>Minimalista</small></button><button type="button" class="logo-choice" data-logo="flower"><span aria-hidden="true">✿</span><small>Flor</small></button><button type="button" class="logo-choice" data-logo="heart"><span aria-hidden="true">♡</span><small>Cuidado</small></button><button type="button" class="logo-choice" data-logo="diamond"><span aria-hidden="true">◇</span><small>Elegância</small></button><button type="button" class="logo-choice" data-logo="sun"><span aria-hidden="true">☀</span><small>Bem-estar</small></button><button type="button" class="logo-choice" data-logo="moon"><span aria-hidden="true">☾</span><small>Lua</small></button><button type="button" class="logo-choice" data-logo="leaf"><span aria-hidden="true">❧</span><small>Natural</small></button><button type="button" class="logo-choice" data-logo="crown"><span aria-hidden="true">♕</span><small>Coroa</small></button><button type="button" class="logo-choice" data-logo="sparkle"><span aria-hidden="true">✧</span><small>Brilho</small></button><label class="logo-upload"><input id="logo-upload" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" /><span>↑</span><small>Enviar logo</small></label></div></div>
-            <div class="identity-block"><div class="block-title"><strong>Cor principal</strong><small>Ela aparece nos detalhes e botões.</small></div><div class="palette" id="primary-palette"><button class="color-dot selected" data-color="#C89B3C" style="--dot:#C89B3C" aria-label="Dourado"></button><button class="color-dot" data-color="#6E56CF" style="--dot:#6E56CF" aria-label="Roxo"></button><button class="color-dot" data-color="#E06C75" style="--dot:#E06C75" aria-label="Rosa"></button><button class="color-dot" data-color="#23856D" style="--dot:#23856D" aria-label="Verde"></button><button class="color-dot" data-color="#E45C36" style="--dot:#E45C36" aria-label="Laranja"></button><label class="color-picker"><input id="primary-color" type="color" value="#C89B3C" /><span>+</span></label></div></div>
+            <div class="identity-block"><div class="block-title"><strong>Sua logo</strong><small>Escolha uma opção ou envie a sua.</small></div><div class="logo-options" id="logo-options"><button class="logo-choice selected" data-logo="initial"><span class="logo-initial" aria-hidden="true">A</span><small>Inicial</small></button><button class="logo-choice" data-logo="scissors"><span>✂</span><small>Clássica</small></button><button class="logo-choice" data-logo="star"><span>✦</span><small>Minimalista</small></button><button type="button" class="logo-choice" data-logo="flower"><span aria-hidden="true">✿</span><small>Flor</small></button><button type="button" class="logo-choice" data-logo="heart"><span aria-hidden="true">♡</span><small>Cuidado</small></button><button type="button" class="logo-choice" data-logo="diamond"><span aria-hidden="true">◇</span><small>Elegância</small></button><button type="button" class="logo-choice" data-logo="sun"><span aria-hidden="true">☀</span><small>Bem-estar</small></button><button type="button" class="logo-choice" data-logo="moon"><span aria-hidden="true">☾</span><small>Lua</small></button><button type="button" class="logo-choice" data-logo="leaf"><span aria-hidden="true">❧</span><small>Natural</small></button><button type="button" class="logo-choice" data-logo="crown"><span aria-hidden="true">♕</span><small>Coroa</small></button><button type="button" class="logo-choice" data-logo="sparkle"><span aria-hidden="true">✧</span><small>Brilho</small></button><label class="logo-upload"><input id="logo-upload" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" /><span>↑</span><small>Enviar logo</small></label></div></div>
+            <div class="identity-block"><div class="block-title"><strong>Cor principal</strong><small>Ela aparece nos detalhes e botões.</small></div><div class="palette" id="primary-palette"><button class="color-dot selected" data-color="#C89B3C" style="--dot:#C89B3C" aria-label="Dourado"></button><button class="color-dot" data-color="#6E56CF" style="--dot:#6E56CF" aria-label="Roxo"></button><button class="color-dot" data-color="#E06C75" style="--dot:#E06C75" aria-label="Rosa"></button><button class="color-dot" data-color="#23856D" style="--dot:#23856D" aria-label="Verde"></button><button class="color-dot" data-color="#E45C36" style="--dot:#E45C36" aria-label="Laranja"></button><label class="color-picker"><input id="primary-color" aria-label="Escolher outra cor principal" type="color" value="#C89B3C" /><span>+</span></label></div></div>
             <div class="identity-block"><div class="block-title"><strong>Cor de fundo</strong><small>O tom que dá clima ao seu site.</small></div><div class="background-options" id="background-options"><button class="background-choice selected" data-background="#161514" style="--background:#161514"><span></span><small>Escuro</small></button><button class="background-choice" data-background="#FEFCF7" style="--background:#FEFCF7"><span></span><small>Claro</small></button><button class="background-choice" data-background="#201B2E" style="--background:#201B2E"><span></span><small>Noturno</small></button><button class="background-choice" data-background="#173932" style="--background:#173932"><span></span><small>Natural</small></button><button type="button" class="background-choice" data-background="#EDE0CB" style="--background:#EDE0CB"><span></span><small>Areia</small></button><button type="button" class="background-choice" data-background="#F3DDE2" style="--background:#F3DDE2"><span></span><small>Rosé</small></button><button type="button" class="background-choice" data-background="#E7E0F3" style="--background:#E7E0F3"><span></span><small>Lavanda</small></button><button type="button" class="background-choice" data-background="#DEEAF3" style="--background:#DEEAF3"><span></span><small>Céu</small></button><button type="button" class="background-choice" data-background="#DFE9DD" style="--background:#DFE9DD"><span></span><small>Sálvia</small></button><button type="button" class="background-choice" data-background="#683E32" style="--background:#683E32"><span></span><small>Terracota</small></button><button type="button" class="background-choice" data-background="#421E30" style="--background:#421E30"><span></span><small>Vinho</small></button><button type="button" class="background-choice" data-background="#142D46" style="--background:#142D46"><span></span><small>Oceano</small></button></div></div>
           </div>
-          <div class="tip-callout"><span>✦</span><p><b>Dica:</b> uma logo simples com as cores certas já faz seu negócio parecer muito mais profissional.</p></div>
+          <div class="tip-callout"><span>✦</span><p><b>Dica:</b> confira na prévia se o texto e os botões se destacam do fundo.</p></div>
         </section>
 
         <section class="builder-step" data-step="3" hidden>
-          <div class="step-intro"><p>ORGANIZE SEU ATENDIMENTO</p><h2>Como funciona sua <em>agenda?</em></h2><span>Defina seu horário habitual e escolha como a agenda aparece no site.</span></div>
+          <div class="step-intro"><h2>Sua agenda</h2><span>Defina seu horário habitual e escolha como a agenda aparece no site.</span></div>
           <div class="settings-stack">
             <div class="setting-card"><div class="setting-title"><span class="setting-number">1</span><div><strong>Como os horários aparecem?</strong><small>Escolha a melhor forma para seus clientes.</small></div></div><div class="choice-row" id="schedule-type"><button class="choice-card selected" data-schedule="semanal"><span>▦</span><b>Semanal</b><small>Mostra os próximos dias.</small></button><button class="choice-card" data-schedule="mensal"><span>▤</span><b>Mensal</b><small>Mostra um calendário completo.</small></button></div></div>
             <div class="setting-card"><div class="setting-title"><span class="setting-number">2</span><div><strong>Como você atende?</strong><small>Isso ajuda a montar sua agenda.</small></div></div><div class="choice-row" id="work-style"><button class="choice-card selected" data-work="solo"><span>●</span><b>Eu mesmo(a)</b><small>Uma agenda só para mim.</small></button><button class="choice-card" data-work="team"><span>●●</span><b>Com equipe</b><small>Clientes escolhem o profissional.</small></button></div></div>
@@ -83,10 +96,10 @@
         </section>
 
         <section class="builder-step publish-step" data-step="4" hidden>
-          <div class="ready-symbol">✓</div><p>PRONTINHO</p><h2>Seu site já tem<br><em>a sua cara.</em></h2><span>Veja como seu site ficou antes de publicar.</span>
+          <div class="ready-symbol">✓</div><h2>Revise seu site</h2><span>Veja como seu site ficou antes de publicar.</span>
           <div class="publish-name-editor" id="publish-name-editor"><label for="publish-business-name">Nome do negócio</label><input id="publish-business-name" type="text" autocomplete="organization" aria-describedby="publish-name-help publish-address-status"><small id="publish-name-help">O endereço é criado a partir deste nome. Você pode ajustá-lo aqui, sem voltar às etapas anteriores.</small><p id="publish-address-status" role="status" aria-live="polite"></p></div>
-          <div class="site-address"><span>Seu endereço</span><strong id="published-address">maicon-do-corte</strong><button id="copy-link" title="Copiar endereço">⧉</button></div>
-          <div class="publish-checklist"><p><span>✓</span> Identidade e logo escolhidas</p><p><span>✓</span> Agenda configurada</p><p><span>✓</span> Pronto para receber clientes</p></div>
+          <div class="site-address"><span>Seu endereço</span><strong id="published-address">maicon-do-corte</strong><button id="copy-link" aria-label="Copiar endereço" title="Copiar endereço">⧉</button></div>
+          <div class="publish-checklist"><p><span>✓</span> Identidade e logo escolhidas</p><p><span>✓</span> Horário habitual definido</p><p class="booking-reminder">Para receber reservas, confira se a agenda está aberta em <strong>Agenda e serviços</strong> no painel.</p></div>
           <p class="verify-notice" id="mode-notice" role="status" hidden></p>
           <p class="verify-notice" id="published-banner" role="status" hidden></p>
           <button type="button" id="review-preview" class="preview-action" aria-haspopup="dialog">Ver prévia</button>
@@ -98,7 +111,7 @@
       </section>
 
       <aside class="preview-column">
-        <div class="preview-top"><div><span class="live-dot"></span> PRÉVIA AO VIVO</div><button id="expand-preview" aria-label="Ampliar prévia">↗</button></div>
+        <div class="preview-top"><div><span class="live-dot"></span> Prévia ao vivo</div><button id="expand-preview" aria-label="Ampliar prévia">Ampliar ↗</button></div>
         <div class="preview-frame">
           <div class="browser-bar"><i></i><i></i><i></i><span>seusite.com.br</span></div>
           <article class="site-preview" id="site-preview">

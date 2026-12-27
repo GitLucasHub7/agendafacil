@@ -45,9 +45,21 @@ test('nome curto mantém a pessoa na última etapa e não abre pagamento', async
     assert.equal(page.doc.activeElement.id, 'business-name');
     assert.match(page.doc.querySelector('#business-name-error').textContent, /3 caracteres/);
   }
+  typeName(page, '  Ótica Modelo');
+  assert.equal(page.doc.querySelector('.logo-initial').textContent, 'Ó');
   typeName(page, 'Ateliê');
+  assert.equal(page.doc.querySelector('.logo-initial').textContent, 'A');
   assert.equal(page.doc.querySelector('#business-name-error').textContent, '');
-  for (let i = 0; i < 3; i++) page.doc.querySelector('#next-button').click();
+  for (let step = 2; step <= 4; step++) {
+    next.click();
+    assert.equal(page.doc.querySelector('.step-link[aria-current="step"]').dataset.stepLink, String(step));
+    assert.equal(page.doc.activeElement, page.doc.querySelector('.builder-step.active h2'));
+    if (step === 2) {
+      page.doc.querySelector('[data-logo="flower"]').click();
+      assert.equal(page.doc.querySelector('[data-logo="flower"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(page.doc.querySelector('[data-logo="initial"]').getAttribute('aria-pressed'), 'false');
+    }
+  }
   const input = page.doc.querySelector('#publish-business-name'); input.value = 'AB';
   input.dispatchEvent(new page.w.Event('input', {bubbles: true}));
   page.doc.querySelector('#publish-button').click(); await page.tick();

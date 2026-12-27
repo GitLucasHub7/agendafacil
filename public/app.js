@@ -53,6 +53,11 @@ function siteAddress(slug) {
   return `${window.location.origin}/s/${slug}`;
 }
 
+function markChoice(button, selected) {
+  button.classList.toggle("selected", selected);
+  button.setAttribute("aria-pressed", String(selected));
+}
+
 function renderPreview() {
   const site = $("#site-preview");
   renderSiteInto(site, config);
@@ -62,18 +67,19 @@ function renderPreview() {
 }
 
 function updateBuilderControls() {
-  $$(".segment-card").forEach(button => button.classList.toggle("selected", button.dataset.segment === config.segment));
-  $$(".logo-choice").forEach(button => button.classList.toggle("selected", button.dataset.logo === config.logo));
-  $$(".color-dot").forEach(button => button.classList.toggle("selected", button.dataset.color.toLowerCase() === config.primary.toLowerCase()));
-  $$(".background-choice").forEach(button => button.classList.toggle("selected", button.dataset.background.toLowerCase() === config.background.toLowerCase()));
-  $$("[data-schedule]").forEach(button => button.classList.toggle("selected", button.dataset.schedule === config.schedule));
-  $$("[data-work]").forEach(button => button.classList.toggle("selected", button.dataset.work === config.work));
+  $$(".segment-card").forEach(button => markChoice(button, button.dataset.segment === config.segment));
+  $$(".logo-choice").forEach(button => markChoice(button, button.dataset.logo === config.logo));
+  $$(".color-dot").forEach(button => markChoice(button, button.dataset.color.toLowerCase() === config.primary.toLowerCase()));
+  $$(".background-choice").forEach(button => markChoice(button, button.dataset.background.toLowerCase() === config.background.toLowerCase()));
+  $$("[data-schedule]").forEach(button => markChoice(button, button.dataset.schedule === config.schedule));
+  $$("[data-work]").forEach(button => markChoice(button, button.dataset.work === config.work));
   $("#business-name").value = config.name;
   $("#publish-business-name").value = config.name;
   $("#publish-name-editor").hidden = false;
   setText("#publish-name-help", config.published
     ? "Altere o nome exibido no site e clique em Publicar alterações. O endereço do site continua o mesmo."
     : "O endereço é criado a partir deste nome. Você pode ajustá-lo aqui, sem voltar às etapas anteriores.");
+  setText(".logo-initial", (config.name || "").trim().charAt(0).toUpperCase() || "A");
   $("#name-field-icon").textContent = getSegment().icon;
   $("#primary-color").value = config.primary;
   $("#work-start").value = config.start;
@@ -108,16 +114,22 @@ function showStep(step) {
     const value = Number(link.dataset.stepLink);
     link.classList.toggle("active", value === currentStep);
     link.classList.toggle("done", value < currentStep);
+    if (value === currentStep) link.setAttribute("aria-current", "step");
+    else link.removeAttribute("aria-current");
+    link.setAttribute("aria-disabled", String(value > currentStep));
   });
   const percent = `${currentStep * 25}%`;
   $("#progress-bar").style.width = percent;
   $("#mobile-progress").style.width = percent;
-  setText("#progress-label", `PASSO ${currentStep} DE 4`);
-  setText("#mobile-step-number", `${currentStep}/4`);
+  setText("#progress-label", `Etapa ${currentStep} de 4`);
+  setText("#mobile-step-number", `Etapa ${currentStep} de 4`);
   $("#back-button").hidden = currentStep === 1;
   $("#next-button").hidden = currentStep === 4;
   renderPreview();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const heading = $(".builder-step.active h2");
+  heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 function updateConfig(partial) {
