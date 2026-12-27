@@ -1,0 +1,74 @@
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+#site-preview {
+  --site-bg:#f5f8f4; --primary:#205c42; --site-text:#163c2c; --on-primary:white;
+  background:var(--site-bg); color:var(--site-text);
+  font:16px/1.5 "DM Sans",Arial,sans-serif; overflow-wrap:anywhere;
+}
+header,main { width:min(92%,620px); margin:auto }
+header { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line) }
+header strong {font:700 20px/1.2 "Playfair Display",Georgia,serif}
+#initial {
+  flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:12px;
+  border:1px solid var(--primary); background:var(--tint); color:var(--accent-text);
+  font:700 22px Georgia,serif;
+}
+header a { margin-left:auto; padding:12px 6px; font-size:14px; text-underline-offset:4px; color:inherit }
+main { padding:clamp(18px,4vw,38px) 0 }
+p,h1,h2,dl,dd { margin:0 }
+h1 { font:700 clamp(30px,5vw,40px)/1.15 "Playfair Display",Georgia,serif; letter-spacing:-.035em; margin-bottom:18px }
+article {
+  padding:clamp(16px,4.5vw,28px); border:1px solid var(--line); border-radius:16px;
+  background:var(--surface); box-shadow:var(--shadow);
+}
+#state { font-weight:600; outline:none }
+article:has(#details:not([hidden])) #state { display:flex; align-items:center; gap:9px }
+article:has(#details:not([hidden])) #state::before {
+  content:""; width:9px; height:9px; border-radius:50%; background:var(--primary);
+  box-shadow:0 0 0 4px var(--tint); margin-left:4px;
+}
+article:has(#details.cancelled:not([hidden])) #state::before {
+  content:"×"; display:grid; place-items:center; width:19px; height:19px;
+  margin-left:0; background:var(--site-text); color:var(--site-bg); font:700 16px/1 Arial;
+}
+.cancelled .appointment {background:transparent}
+.cancelled #month {background:var(--line); color:inherit}
+.cancelled #time {text-decoration:line-through; text-decoration-thickness:2px}
+.appointment {
+  display:flex; align-items:center; gap:clamp(12px,4vw,20px); margin-top:16px;
+  padding:clamp(12px,4vw,20px); background:var(--tint); border-radius:13px; border:1px solid var(--line);
+}
+.calendar {
+  flex:none; width:62px; border-radius:11px; overflow:hidden; text-align:center;
+  background:var(--site-bg); box-shadow:var(--shadow); border:1px solid var(--line);
+}
+#month {display:block; padding:4px; color:var(--on-primary); background:var(--primary); font-weight:700; text-transform:uppercase; font-size:13px; letter-spacing:.08em}
+#day {display:block; font:bold 28px/1.55 Georgia,serif}
+#when {display:block; font-size:15px; line-height:1.35}
+#when::first-letter {text-transform:uppercase}
+#time {display:block; font-weight:700; font-size:30px; letter-spacing:-.03em; line-height:1.2; margin-top:4px}
+small,dt,footer {color:var(--muted); font-size:14px}
+dl {display:grid; gap:12px; padding:18px 0; border-bottom:1px solid var(--line)}
+dd {font-size:17px; font-weight:600}
+#policy {font-size:15px; margin-top:16px}
+button,#contact {
+  display:flex; align-items:center; justify-content:center; padding:12px; margin-top:16px;
+  width:100%; min-height:48px; border:1px solid var(--muted); border-radius:10px;
+  background:transparent; color:inherit; font:600 16px/1.4 "DM Sans",Arial,sans-serif;
+  text-align:center; text-decoration:none; cursor:pointer;
+}
+#site-preview .primary {background:var(--primary); color:var(--on-primary)}
+#confirm {padding-top:18px}
+#confirm h2 {font-size:19px; margin-bottom:6px}
+#confirm p {font-size:15px}
+#confirm button+button {margin-top:10px}
+footer {display:flex; align-items:flex-start; gap:10px; margin:16px 4px}
+footer svg {flex:none; margin-top:2px}
+@media(min-width:540px) {
+  dl {grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+}
+@media(max-width:359px) {
+  .calendar {width:52px}
+  #when,small {font-size:13px}
+  #confirm button {font-size:15px}
+}

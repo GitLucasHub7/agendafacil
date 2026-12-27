@@ -283,6 +283,6 @@ function makeBookings({ db, getUserByEmail, now = () => Date.now() }) {
     return { role: finalAccess.owner ? 'owner' : 'staff',
       ...(!finalAccess.owner && { professionalId: finalAccess.professionalId, professionalName: finalAccess.professionalName }), members, siteName: site.name, start: site.start, end: site.end, timeZone: 'America/Sao_Paulo', settings, bookings: bookings.filter(s => s.exists && s.data().ownerUid === site.ownerUid && s.data().siteId === siteId && (finalAccess.owner || s.data().professionalId === finalAccess.professionalId)).map(s => { const v = s.data(); return { id: s.id, name: v.name, phone: v.phone, date: v.date, time: v.time, professionalId: v.professionalId || '', professionalName: v.professionalName || '', service: v.service, duration: v.duration, priceCents: v.priceCents, status: v.status, ...(v.cancelledBy && {cancelledBy:v.cancelledBy,cancelledAtMs:v.cancelledAtMs}) }; }).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')) };
   }
-  return { availability, create, manage, customer: customer.customerAccess({db,now,dayRef,settingsRef}) };
+  return { availability, create, manage, customer: customer.customerAccess({db,now,dayRef,settingsRef,publicSiteIsCurrent}) };
 }
 module.exports = { makeBookings, validateSettings, slotsFor, bookingDate, today };

@@ -180,6 +180,32 @@
     }
   }
 
+  function applyBookingContrast(preview) {
+    function luminance(hex) {
+      const [r, g, b] = hex.slice(1).match(/../g).map(pair => {
+        const v = parseInt(pair, 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    // 0,179 é o ponto em que preto e branco têm o mesmo contraste.
+    const light = luminance(preview.style.getPropertyValue('--site-bg') || '#161514');
+    const accent = luminance(preview.style.getPropertyValue('--primary') || '#c89b3c');
+    preview.style.setProperty('--on-primary', accent > 0.179 ? '#000' : '#fff');
+    preview.classList.remove('strong-contrast');
+    preview.style.removeProperty('--accent-text');
+    preview.style.setProperty('--site-text', '#fffdf8');
+    if (light > 0.07 && light < 0.45) {
+      preview.style.setProperty('--site-text', light > 0.179 ? '#000' : '#fff');
+      preview.classList.add('strong-contrast');
+    }
+    if ((Math.max(light, accent) + 0.05) / (Math.min(light, accent) + 0.05) >= 5) {
+      preview.style.setProperty('--accent-text', 'var(--primary)');
+    }
+    if (light >= 0.45) preview.style.setProperty('--site-text', '#24221e');
+    preview.style.colorScheme = light > 0.179 ? 'light' : 'dark';
+  }
+
   function withTimeout(promise, ms, timeoutMessage) {
     let timer;
     const timeout = new Promise((_, reject) => {
@@ -188,5 +214,5 @@
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
   }
 
-  global.AgendaFacilRender = { segments, getSegment, slugify, parseSlugFromPath, safeColor, isSafeLogoImage, escapeHTML, isLight, getLogoMarkup, renderSiteInto, withTimeout };
+  global.AgendaFacilRender = { segments, getSegment, slugify, parseSlugFromPath, safeColor, isSafeLogoImage, escapeHTML, isLight, getLogoMarkup, renderSiteInto, applyBookingContrast, withTimeout };
 })(window);

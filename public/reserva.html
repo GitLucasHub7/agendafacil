@@ -6,28 +6,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha reserva — AgendaFácil</title>
 <script src="/reserva.js"></script>
-<link rel="stylesheet" href="/chamados.css">
+<link rel="stylesheet" href="/published-site.css">
+<link rel="stylesheet" href="/reserva.css">
 </head>
-<body>
-<header><strong>AgendaFácil</strong><a href="/">Início</a></header>
-<main>
-<h1>Minha reserva</h1>
-<article>
-<h2 id="business"></h2>
-<p id="service"></p>
-<p id="when"></p>
-<p id="state" role="status">Consultando sua reserva…</p>
-<button id="cancel" hidden>Cancelar reserva</button>
-<form id="confirm" hidden>
-<strong>Cancelar este horário?</strong>
-<span>O horário será liberado para outra pessoa. Para voltar, será necessário reservar de novo.</span>
-<button type="button" id="keep">Manter reserva</button>
-<button type="submit">Confirmar cancelamento</button>
-</form>
-<a id="contact" target="_blank" rel="noopener noreferrer" hidden>Falar pelo WhatsApp</a>
-<button id="retry" hidden>Consultar novamente</button>
-</article>
-</main>
+<body class="published-site">
+  <div id="site-preview">
+    <header>
+      <span id="initial" aria-hidden="true">a</span>
+      <strong id="business">AgendaFácil</strong>
+      <a href="/">Início</a>
+    </header>
+    <main>
+      <h1>Minha reserva</h1>
+      <article>
+        <p id="state" role="status" tabindex="-1">Consultando sua reserva…</p>
+        <div id="details" hidden>
+          <div class="appointment">
+            <div class="calendar" aria-hidden="true">
+              <span id="month"></span><strong id="day"></strong>
+            </div>
+            <div>
+              <strong id="when"></strong>
+              <span id="time"></span>
+              <small>Horário de Brasília</small>
+            </div>
+          </div>
+          <dl>
+            <div><dt>Serviço</dt><dd id="service"></dd></div>
+            <div id="staff"><dt>Profissional</dt><dd id="professional"></dd></div>
+          </dl>
+        </div>
+        <p id="policy" hidden></p>
+        <button type="button" id="cancel" aria-controls="confirm" hidden>Cancelar reserva</button>
+        <form id="confirm" aria-labelledby="question" aria-describedby="consequence" hidden>
+          <h2 id="question">Cancelar este horário?</h2>
+          <p id="consequence">Outra pessoa poderá reservar o horário. Se mudar de ideia, você precisará fazer uma nova reserva.</p>
+          <button type="button" id="keep" class="primary">Manter reserva</button>
+          <button type="submit">Confirmar cancelamento</button>
+        </form>
+        <a id="contact" class="primary" target="_blank" rel="noopener noreferrer" hidden>Falar pelo WhatsApp</a>
+        <button type="button" id="retry" class="primary" hidden>Consultar novamente</button>
+      </article>
+      <footer>
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="2" y="7" width="12" height="10" rx="2"/><path d="M4 7V5a4 4 0 0 1 8 0v2M8 11v3"/>
+        </svg>
+        <span>Este link é pessoal. Guarde o original para consultar sua reserva e não o compartilhe.</span>
+      </footer>
+    </main>
+  </div>
+  <script src="/render-shared.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check-compat.js"></script>

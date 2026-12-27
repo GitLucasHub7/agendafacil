@@ -82,3 +82,29 @@ test('prazos permitidos, padrão fechado e política alterada antes da confirma�
   w.db.seed('bookingSettings/'+siteId,c);
   assert.equal((await w.api.availability({data:{slug}})).onlineCancellation,false);
 });
+
+test('gestão usa apenas as duas cores públicas do próprio site, inclusive após cancelar', async () => {
+  const w = await setup();
+  const a = await w.book();
+  const theme = {primary:'#efbc74', background:'#141518'};
+  w.db.seed('publicSites/'+slug, {...w.db._store.get('publicSites/'+slug), ...theme, privateNote:'não exibir'});
+  const view = await a.act({action:'view'});
+  assert.deepEqual(view.theme, theme);
+  assert.doesNotMatch(JSON.stringify(view), /privateNote|não exibir/);
+  assert.deepEqual((await a.act()).theme, theme);
+  assert.equal(await w.free('a'), true);
+});
+
+test('link ainda funciona sem tema quando a página sai do ar, muda de dono ou tem cor inválida', async () => {
+  const w = await setup();
+  const a = await w.book();
+  const theme = {primary:'#efbc74', background:'#141518'};
+  for (const data of [{...theme, siteId, testExpiresAtMs:1}, {...theme, siteId:'outro'}, {...theme, siteId, primary:'url(qualquer)'}, null]) {
+    if (data) w.db.seed('publicSites/'+slug, data);
+    else w.db._store.delete('publicSites/'+slug);
+    const result = await a.act({action:'view'});
+    assert.equal(result.theme, undefined);
+    assert.equal(result.canCancel, true);
+  }
+  assert.equal((await a.act()).status, 'cancelled');
+});

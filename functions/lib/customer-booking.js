@@ -1,5 +1,7 @@
 const crypto = require('node:crypto');
 const { HttpsError } = require('firebase-functions/v2/https');
+const { isValidSlug } = require('./slug');
+const isColor = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const HOURS = [1, 2, 6, 12, 24, 48];
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 const valid = s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
@@ -25,7 +27,7 @@ async function release(tx, ref, dayRef, value, id, at, by) {
   if (day.exists) tx.update(dayRef, { occupied });
 }
 
-function customerAccess({db, now, dayRef, settingsRef}) {
+function customerAccess({db, now, dayRef, settingsRef, publicSiteIsCurrent}) {
   return async request => {
     const { action, bookingId:id, slug, token } = request.data || {};
     const ip = request.rawRequest?.ip;
@@ -52,6 +54,13 @@ function customerAccess({db, now, dayRef, settingsRef}) {
       if (!Number.isFinite(start) || at > start+2*86400000) deny();
       const result = { date:v.date, time:v.time, service:v.service, professional:v.professionalName || '',
         business:site.name, status:v.status, canCancel:false };
+      // Use só a paleta publicada, nunca o rascunho ou outro negócio que reutilizou o endereço.
+      if (isValidSlug(slug)) {
+        const pub = (await tx.get(db.collection('publicSites').doc(slug))).data();
+        if (publicSiteIsCurrent(pub, at) && pub.siteId === v.siteId && isColor(pub.primary) && isColor(pub.background)) {
+          result.theme = { primary: pub.primary, background: pub.background };
+        }
+      }
       if (v.status === 'cancelled') return result;
       if (v.status !== 'confirmed') deny();
       const deadline = start - (v.cancellationHours || 24)*3600000;
