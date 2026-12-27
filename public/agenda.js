@@ -188,7 +188,9 @@
     if (booking.phone) extras.push(booking.phone);
     if (extras.length) details.append(node('p', extras.join(' · ')));
     if (booking.status === 'confirmed' || booking.status === 'cancelled') {
-      details.append(node('p', booking.status === 'confirmed' ? 'Confirmada' : 'Cancelada'));
+      const status = node('p', booking.status === 'confirmed' ? 'Confirmada' : 'Cancelada');
+      status.className = 'booking-status ' + booking.status;
+      details.append(status);
     }
     if (booking.status==='cancelled' && booking.cancelledBy==='customer') {
       const at = new Date(booking.cancelledAtMs).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});

@@ -1,23 +1,53 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agenda do negócio — AgendaFácil</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="auth.css"><link rel="stylesheet" href="agenda.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#20563f"><title>Agenda e serviços — AgendaFácil</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="auth.css"><link rel="stylesheet" href="agenda.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet"></head>
 <body class="auth-body">
-  <header class="panel-header agenda-header"><a href="painel.html" class="app-brand" aria-label="AgendaFácil, meus sites"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a><a class="back-link" href="painel.html">← Meus sites</a></header>
+  <header class="panel-header agenda-header"><a href="painel.html" class="app-brand" aria-label="AgendaFácil, meus sites"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a><a class="back-link" href="painel.html">← Meu painel</a></header>
   <main class="agenda-shell">
-    <div class="agenda-hero"><div><p class="eyebrow">SEU NEGÓCIO, NO SEU RITMO</p><h1 id="agenda-title">Agenda e serviços</h1><p class="agenda-subtitle" id="business-name">Organize os horários. Cuide de quem chega.</p></div><span class="agenda-state" id="agenda-state">Carregando agenda</span></div>
-    <nav class="agenda-nav" aria-label="Nesta página"><a href="#reservas">Reservas</a><a href="#configuracoes" data-owner-only hidden>Serviços e disponibilidade</a><a href="#equipe" data-owner-only hidden>Equipe e acessos</a></nav>
+    <div class="agenda-hero">
+      <div>
+        <p class="eyebrow"></p>
+        <h1 id="agenda-title">Agenda e serviços</h1>
+        <div class="agenda-meta">
+          <p id="business-name"></p>
+          <span class="agenda-state" id="agenda-state">Carregando agenda</span>
+        </div>
+      </div>
+      <svg aria-hidden="true" width="136" height="100" viewBox="0 0 136 100" fill="none">
+        <path fill="#bedfc9" d="M24 83C-3 66 7 25 43 24S95-7 121 25 107 94 83 89Z"/>
+        <g transform="rotate(-8 68 50)" stroke="#194e38" stroke-width="2.5" stroke-linecap="round">
+          <rect x="37" y="15" width="65" height="74" rx="8" fill="#286747"/>
+          <rect x="33" y="11" width="65" height="74" rx="8" fill="#fffef8"/>
+          <path d="M28 26h11m-11 15h11m-11 15h11m-11 15h11M51 28h29M51 40h22M51 52h16"/>
+          <circle cx="94" cy="69" r="21" fill="#ffdb83"/>
+          <path d="M94 57v12l8 5" stroke-width="3.5"/>
+        </g>
+      </svg>
+    </div>
+    <nav class="agenda-nav" aria-label="Nesta página">
+      <a href="#reservas">Reservas</a>
+      <a href="#configuracoes" data-owner-only hidden>Serviços<span> e disponibilidade</span></a>
+      <a href="#equipe" data-owner-only hidden>Equipe<span> e acessos</span></a>
+    </nav>
     <p id="agenda-message" class="agenda-notice" role="status" aria-live="polite">Carregando…</p>
     <div class="agenda-layout">
       <section class="agenda-card reservations-card" id="reservas" aria-labelledby="appointments-title">
-        <div class="card-heading"><div><p class="eyebrow">SUA ROTINA</p><h2 id="appointments-title">Reservas do dia</h2></div><span class="count-pill" id="booking-count">—</span></div>
-        <div class="date-toolbar"><label for="agenda-date">Escolha a data<input id="agenda-date" type="date"></label><button id="refresh-bookings" class="subtle-button" type="button">↻ Atualizar</button></div>
+        <div class="card-heading"><div><h2 id="appointments-title">Reservas do dia</h2></div><span class="count-pill" id="booking-count">—</span></div>
+        <div class="date-toolbar"><label for="agenda-date">Escolha a data<input id="agenda-date" type="date"></label><button id="refresh-bookings" class="subtle-button" type="button"><span aria-hidden="true">↻</span> Atualizar</button></div>
         <div id="appointments"></div>
         <p class="card-footnote">Horários de Brasília · Um atendimento por profissional de cada vez</p>
       </section>
-      <aside class="agenda-aside" data-owner-only hidden><div class="agenda-tip"><span class="tip-icon" aria-hidden="true">✦</span><h2>Uma agenda bem cuidada<br>faz o dia render.</h2><p>Cadastre seus serviços, escolha os dias e abra a agenda para seus clientes.</p><a href="#configuracoes">Organizar minha agenda ↓</a></div><p>Precisa de uma mão?<br><a href="/suporte.html">Fale com o suporte</a></p></aside>
+      <aside class="agenda-aside" data-owner-only hidden>
+        <div class="agenda-tip">
+          <h2>Organize sua agenda</h2>
+          <p>Defina os serviços, ajuste os horários ou marque uma folga.</p>
+          <a href="#configuracoes">Configurar agenda</a>
+        </div>
+        <a href="/suporte.html">Central de ajuda</a>
+      </aside>
     </div>
     <section class="agenda-card settings-card" id="configuracoes" data-owner-only hidden aria-labelledby="settings-title">
-      <div class="card-heading"><div><p class="eyebrow">DO SEU JEITO</p><h2 id="settings-title">Serviços e disponibilidade</h2><p class="section-description">Tudo o que seus clientes precisam para escolher o melhor horário.</p></div></div>
+      <div class="card-heading"><div><h2 id="settings-title">Serviços e disponibilidade</h2><p class="section-description">Escolha quais serviços e horários seus clientes podem reservar.</p></div></div>
       <form id="settings-form">
         <label class="availability-toggle"><span><strong>Receber agendamentos online</strong><small>Ative e salve para receber reservas no site publicado.</small></span><input id="booking-enabled" type="checkbox" role="switch"></label>
         <details class="setting-group" id="group-services">
@@ -83,15 +113,25 @@
       </form>
     </section>
     <section class="agenda-card settings-card" id="equipe" data-owner-only hidden aria-labelledby="team-title">
-      <p class="eyebrow">CADA PESSOA, SEU ESPAÇO</p><h2 id="team-title">Equipe e acessos</h2>
-      <p class="section-description">Cadastre quem atende para o cliente escolher no site. Cada profissional recebe reservas em seus próprios horários. Todos usam os dias, serviços e horários do estabelecimento.</p>
+      <h2 id="team-title">Equipe e acessos</h2>
+      <p class="section-description">O cliente escolhe quem vai atender. Cada profissional tem sua agenda e segue os serviços e horários do estabelecimento.</p>
       <form id="professional-form" class="team-add"><label>Nome público<input id="professional-name" minlength="2" maxlength="60" required placeholder="Ex.: Marina"></label><button class="primary-button" type="submit">+ Adicionar profissional</button></form>
       <p id="team-status" class="team-feedback" role="status"></p>
       <div id="team-list"></div>
-      <p class="field-hint">Para dar acesso individual, o funcionário deve criar uma conta no AgendaFácil e confirmar o e-mail. Depois, informe esse e-mail no cadastro dele. Ele verá “Minhas agendas” no painel e poderá consultar e cancelar somente suas reservas. Não recebe acesso ao site, às configurações ou aos pagamentos. Não enviamos convite por e-mail.</p>
-      <p class="field-hint">Pausar um profissional bloqueia novas reservas e seu acesso, mas preserva os agendamentos existentes. Reservas antigas sem profissional continuam com o dono e bloqueiam o horário para toda a equipe até serem canceladas. Avise os clientes diretamente quando necessário.</p>
+      <div class="team-guidance">
+        <div>
+          <h3>Como liberar o acesso</h3>
+          <p>Peça ao profissional que crie uma conta no AgendaFácil e confirme o e-mail. Informe esse e-mail no cadastro dele acima. O AgendaFácil não envia convite por e-mail.</p>
+          <p>Em “Minhas agendas”, ele pode consultar e cancelar somente as próprias reservas. O site, as configurações e os pagamentos ficam restritos ao dono.</p>
+        </div>
+        <div>
+          <h3>O que acontece ao pausar</h3>
+          <p>O profissional perde o acesso e deixa de receber novas reservas. Os horários já marcados são mantidos. Avise os clientes se precisar fazer mudanças.</p>
+          <p>Reservas antigas sem profissional ficam com o dono e bloqueiam o horário para toda a equipe até serem canceladas.</p>
+        </div>
+      </div>
     </section>
-    <footer class="agenda-footer"><span>AgendaFácil · Mais tempo para o seu negócio.</span><a href="/suporte.html">Ajuda e suporte</a></footer>
+    <footer class="agenda-footer"><span>AgendaFácil</span><a href="/suporte.html">Central de ajuda</a></footer>
   </main>
   <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check-compat.js"></script>

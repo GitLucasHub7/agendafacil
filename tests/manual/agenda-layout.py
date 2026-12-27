@@ -14,7 +14,7 @@ try:
         for engine in (playwright.chromium, playwright.webkit):
             options = {"channel": "chrome"} if engine.name == "chromium" else {}
             with engine.launch(**options) as browser:
-                for width in (320, 390, 1280):
+                for width in (320, 390, 430, 1280, 1366):
                     page = browser.new_page(viewport={"width": width, "height": 844},
                                             has_touch=width < 500, is_mobile=width < 500)
                     page.set_default_timeout(8000)
@@ -23,6 +23,12 @@ try:
                         page.goto(url + "&role=" + role)
                         page.locator(".appointment").first.wait_for()
                         assert page.locator(".appointment").count() == expected
+                        assert page.locator(".is-next .booking-status").inner_text() == "Confirmada"
+                        assert page.locator(".agenda-nav").is_visible() == (role == "owner")
+                        date = page.locator("#agenda-date").bounding_box()
+                        refresh = page.locator("#refresh-bookings").bounding_box()
+                        assert date["x"] + date["width"] <= refresh["x"] or date["y"] + date["height"] <= refresh["y"]
+                        assert refresh["height"] >= 44
                         assert page.locator(".is-next h3").inner_text() == "Lia Martins"
                         assert page.locator("#equipe").is_hidden() == (role == "staff")
                         page.locator(".is-next h3").evaluate("e => e.textContent = 'A'.repeat(120)")
