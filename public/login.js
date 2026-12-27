@@ -66,6 +66,7 @@
     say("");
     if (form === forms.signup) hints();
   });
+  const tabs = [$("#tab-signin"), $("#tab-signup")];
   function show(name) {
     secretFields.forEach(field => mask(field, false));
     $("#auth-title").textContent = headings[name][0];
@@ -75,8 +76,12 @@
     document.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
     if (name === "signup") hints();
     for (const [key, form] of Object.entries(forms)) form.hidden = key !== name;
-    $("#tab-signin").setAttribute("aria-selected", String(name === "signin"));
-    $("#tab-signup").setAttribute("aria-selected", String(name === "signup"));
+    $(".auth-tabs").hidden = name === "reset";
+    for (const tab of tabs) {
+      const selected = tab.id === "tab-" + name;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
     say("");
   }
 
@@ -107,11 +112,25 @@
 
   $("#tab-signin").addEventListener("click", () => show("signin"));
   $("#tab-signup").addEventListener("click", () => show("signup"));
+  $(".auth-tabs").addEventListener("keydown", event => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const target = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[1]
+      : tabs.find(tab => tab !== event.target);
+    target.click();
+    target.focus();
+  });
   $("#goto-reset").addEventListener("click", () => {
     $("#reset-email").value = $("#signin-email").value.trim();
     show("reset");
+    $("#reset-email").focus();
   });
-  $("#goto-signin").addEventListener("click", () => show("signin"));
+  $("#goto-signin").addEventListener("click", () => {
+    const email = $("#reset-email");
+    if (email.validity.valid) $("#signin-email").value = email.value.trim();
+    show("signin");
+    $("#signin-email").focus();
+  });
 
   forms.signin.addEventListener("submit", (event) => {
     event.preventDefault();

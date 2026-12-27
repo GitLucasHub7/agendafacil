@@ -85,11 +85,20 @@
 @media(max-width:400px){#my-team-links{grid-template-columns:minmax(0,1fr)}}
 
 /* Acesso e recuperação */
-.access-page{background:linear-gradient(165deg,#edf3e8 0%,#f8f6f0 58%,#f4efe4);--purple:#284d3e;--muted:#5c635c}
-.access-page .auth-shell{grid-template-columns:minmax(0,1fr);padding:clamp(16px,5vh,64px) 14px}
-.access-page .auth-card{border-radius:22px;background:#fffefa;padding:clamp(18px,5vw,34px);box-shadow:0 14px 42px #2b423610}
-.access-page .auth-card h1{font-size:clamp(26px,7vw,34px);letter-spacing:-.04em;margin:22px 0 6px;color:#243e32}
-.access-page .lead{line-height:1.5}
+.access-page{background:#f5f8f4;--ink:#163c2c;--purple:#205c42;--muted:#506659;--line:#d9e5db}
+.access-header{display:flex;align-items:center;justify-content:space-between;padding:10px max(4%,(100% - 1080px)/2);background:white;border-bottom:1px solid var(--line);min-height:70px}
+.access-header a{display:inline-flex;align-items:center;min-height:44px;color:var(--purple);font-size:14px;font-weight:600;text-underline-offset:4px}
+.access-header .app-brand{font-size:20px;letter-spacing:-.05em;text-decoration:none;font-weight:700;color:var(--ink)}
+.access-header .brand-symbol{background:var(--purple);color:white;border-radius:9px;width:29px;height:29px;display:grid;place-items:center;font:bold 24px Georgia}
+.access-page :focus-visible{outline:3px solid #4269be;outline-offset:2px}
+.access-page .auth-shell{grid-template-columns:minmax(0,1fr);padding:clamp(16px,4vw,48px) 14px}
+.access-page .auth-card{width:min(490px,100%);border-radius:16px;background:white;padding:clamp(16px,4vw,28px);box-shadow:0 5px 18px #13392509,0 1px 3px #13392506}
+.access-intro{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#dfefe4;padding:18px;border-radius:12px;margin-bottom:18px}
+.access-intro svg{flex:none;width:23%;height:auto}
+.access-page .auth-card h1{font-size:clamp(25px,6vw,31px);line-height:1.15;letter-spacing:-.035em;margin:0 0 6px;color:var(--ink)}
+.access-page .access-intro .lead{line-height:1.5;margin:0;color:#365444}
+.access-page .auth-tabs[hidden]{display:none}
+@media(max-width:359px){.access-intro svg{display:none}.access-header .app-brand{font-size:18px}.access-header a{font-size:13px}}
 .access-page .auth-tabs{border:0;background:#eff2ec;border-radius:13px;padding:4px;gap:0}
 .access-page .auth-tabs button{border:none;border-radius:10px;min-height:46px;font-size:14px}
 .access-page .auth-tabs button[aria-selected=true]{color:white;background:var(--purple)}

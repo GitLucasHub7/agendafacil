@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#6e56cf" />
+    <meta name="theme-color" content="#205c42" />
     <title>Entrar — AgendaFácil</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,11 +12,30 @@
     <link rel="stylesheet" href="auth.css" />
   </head>
   <body class="auth-body access-page">
+    <header class="access-header">
+      <a href="/" class="app-brand" aria-label="AgendaFácil, início"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a>
+      <a href="/suporte.html">Central de ajuda</a>
+    </header>
     <main class="auth-shell">
       <section class="auth-card" aria-labelledby="auth-title">
-        <a href="/" class="app-brand" aria-label="AgendaFácil, início"><span class="brand-symbol">a</span><span>agenda<span>fácil</span></span></a>
-        <h1 id="auth-title">Acesse sua conta</h1>
-        <p class="lead">Crie e gerencie os sites do seu negócio.</p>
+        <div class="access-intro">
+          <div>
+            <h1 id="auth-title">Entre na sua conta</h1>
+            <p class="lead">Acesse seus sites e suas agendas.</p>
+          </div>
+          <svg width="98" height="88" viewBox="0 0 98 88" fill="none" aria-hidden="true">
+            <path d="M6 54C-3 22 26 17 45 12s46 0 47 31S68 79 45 75 14 85 6 54Z" fill="#bedfc9"/>
+            <g stroke="#194e38" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-8 48 44)">
+              <rect x="18" y="20" width="58" height="49" rx="8" fill="#286747"/>
+              <rect x="15" y="16" width="58" height="49" rx="8" fill="#fffef8"/>
+              <path d="M15 32h58M29 10v13m29-13v13"/>
+              <path d="M27 43h4m10 0h4M27 54h4m10 0h4" stroke-width="5" stroke="#87b89d"/>
+              <path d="M58 53v-6a9 9 0 0 1 18 0v6" stroke-width="4"/>
+              <rect x="53" y="52" width="28" height="23" rx="5" fill="#ffdb83"/>
+              <path d="M67 61v5" stroke-width="4"/>
+            </g>
+          </svg>
+        </div>
 
         <div class="auth-tabs" role="tablist" aria-label="Acesso">
           <button type="button" role="tab" id="tab-signin" aria-selected="true" aria-controls="form-signin">Entrar</button>
@@ -25,23 +44,23 @@
 
         <p class="auth-message" id="auth-message" role="alert" aria-live="polite" hidden></p>
 
-        <form class="auth-form" id="form-signin" novalidate>
-          <label>E-mail<input id="signin-email" type="email" autocomplete="email" required /></label>
+        <form class="auth-form" id="form-signin" role="tabpanel" aria-labelledby="tab-signin" novalidate>
+          <label>E-mail<input id="signin-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required /></label>
           <label>Senha<input id="signin-password" type="password" autocomplete="current-password" required /></label>
           <button class="auth-primary" type="submit">Entrar</button>
           <button class="auth-link" type="button" id="goto-reset">Esqueci minha senha</button>
         </form>
 
-        <form class="auth-form" id="form-signup" hidden novalidate>
-          <label>E-mail<input id="signup-email" type="email" autocomplete="email" required /></label>
+        <form class="auth-form" id="form-signup" role="tabpanel" aria-labelledby="tab-signup" hidden novalidate>
+          <label>E-mail<input id="signup-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required /></label>
           <label>Senha<input id="signup-password" aria-describedby="password-hint" type="password" autocomplete="new-password" minlength="8" required /></label>
           <small id="password-hint" role="status">Use pelo menos 8 caracteres.</small>
-          <label>Repita a senha<input id="signup-password2" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <label>Repita a senha<input id="signup-password2" aria-describedby="password-match" type="password" autocomplete="new-password" minlength="8" required /></label>
           <p class="lead">Antes de se cadastrar, leia os <a href="/termos.html" target="_blank" rel="noopener">termos do serviço</a> e saiba como seus dados são usados na <a href="/privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p><button class="auth-primary" type="submit">Criar minha conta</button>
         </form>
 
-        <form class="auth-form" id="form-reset" hidden novalidate>
-          <label>E-mail da sua conta<input id="reset-email" type="email" autocomplete="email" required /></label>
+        <form class="auth-form" id="form-reset" aria-labelledby="auth-title" hidden novalidate>
+          <label>E-mail da sua conta<input id="reset-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required /></label>
           <button class="auth-primary" type="submit">Enviar link de recuperação</button>
           <button class="auth-link" type="button" id="goto-signin">Voltar ao login</button>
         </form>

@@ -22,7 +22,7 @@
   function theme(node,m) {
     node.style.setProperty('--tone',m[3]); node.style.setProperty('--wash',m[4]);
   }
-  function preview(model) {
+  function preview(model, chosenService) {
     theme(dialog,model);
     let service, date, time;
     const days = Array.from({length:3},(_,i)=>{
@@ -72,14 +72,25 @@
       const link=elem('a','Criar meu site','button');link.href='login.html?cadastro=1&next=editor.html';
       panel.append(elem('p','Em uma agenda aberta, o profissional veria a reserva no painel. Aqui, nenhum horário foi ocupado.'),link,action('Testar novamente',services,'back'));
     }
-    dialog.showModal();services();
+    dialog.showModal();
+    if (chosenService) {
+      service = chosenService;
+      dates();
+    } else services();
   }
   document.querySelector('#close-try').onclick=()=>dialog.close();
   for(const link of document.querySelectorAll('[data-preview]')){
-    link.onclick=e=>{e.preventDefault();preview(examples[0]);};
+    link.setAttribute('aria-haspopup','dialog');
+    link.onclick = e => {
+      e.preventDefault();
+      const model = examples[0];
+      const service = model.slice(5)[link.dataset.service];
+      preview(model, service);
+    };
   }
   for(const m of examples){
     const card=action('',()=>preview(m),'model');
+    card.setAttribute('aria-haspopup','dialog');
     theme(card,m);
     card.append(elem('span',m[2],'monogram'),elem('small',m[0]),elem('strong',m[1]),elem('span',m[5][0]+' · '+m[5][1]+' min'),elem('b','Testar agenda →'));
     gallery.append(card);

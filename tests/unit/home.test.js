@@ -4,7 +4,10 @@ const { loadPage } = require('../helpers/browser');
 test('página inicial apresenta o produto sem redirecionar ou exigir Firebase', async t => {
   const p = await loadPage('index.html', { scripts: ['home.js'], state: { user: { uid: 'alice' } } });
   t.after(() => p.w.close());
-  assert.match(p.doc.querySelector('h1').textContent, /faz de melhor/);
+  assert.match(p.doc.querySelector('h1').textContent, /Seu site com agenda online/);
+  const shortcuts = p.doc.querySelectorAll('.demo-service');
+  assert.deepEqual(Array.from(shortcuts, a => a.dataset.service), ['0','1']);
+  for (const a of shortcuts) assert.equal(a.getAttribute('aria-haspopup'), 'dialog');
   assert.equal(p.calls.init, 0);
   assert.deepEqual(Array.from(p.doc.scripts,s=>s.getAttribute('src')),['home.js']);
   assert.equal(p.doc.querySelectorAll('#model-list button').length,6);

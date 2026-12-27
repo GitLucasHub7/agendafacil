@@ -620,3 +620,26 @@ test("painel: controles de renovação, acesso e avisos respeitam a situação d
   assert.match(cardOf(panel, "Recusado").textContent, /encerrou as tentativas/);
   assert.match(cardOf(panel, "Expirado").textContent, /fim do período/);
 });
+
+test('abas acessíveis e retorno da recuperação mantêm o e-mail corrigido', async t => {
+  const page = await loadPage('login.html', {
+    scripts: ['firebase-config.js', 'auth-shared.js', 'login.js'], config: VALID, state: {}
+  });
+  t.after(() => page.w.close());
+  const get = id => page.doc.getElementById(id);
+  for (const [from, key, to] of [['signin','ArrowRight','signup'], ['signup','Home','signin']]) {
+    get('tab-' + from).dispatchEvent(new page.w.KeyboardEvent('keydown', { key, bubbles:true }));
+    assert.equal(page.doc.activeElement, get('tab-' + to));
+    assert.equal(get('form-' + to).hidden, false);
+    assert.equal(get('tab-' + from).tabIndex, -1);
+  }
+  get('signin-email').value = 'teste@example.invalid';
+  get('goto-reset').click();
+  assert.equal(get('reset-email').value, 'teste@example.invalid');
+  assert.equal(page.doc.querySelector('.auth-tabs').hidden, true);
+  get('reset-email').value = 'novo@example.invalid';
+  get('goto-signin').click();
+  assert.equal(get('signin-email').value, 'novo@example.invalid');
+  assert.equal(page.doc.activeElement, get('signin-email'));
+  assert.equal(page.doc.querySelector('.auth-tabs').hidden, false);
+});
