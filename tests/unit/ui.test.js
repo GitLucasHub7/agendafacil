@@ -643,3 +643,33 @@ test('abas acessíveis e retorno da recuperação mantêm o e-mail corrigido', a
   assert.equal(page.doc.activeElement, get('signin-email'));
   assert.equal(page.doc.querySelector('.auth-tabs').hidden, false);
 });
+
+test('pagamento oculta preço e aceite em sites de teste ou de outra conta', async t => {
+  for (const site of [{ownerUid:'u1',testPublication:true},{ownerUid:'outra-conta'}]) {
+    const page = await loadPage('pagamento.html', {
+      url:'http://localhost/pagamento.html?site=SITE123456789',
+      scripts:['firebase-config.js','auth-shared.js','pagamento.js'], config:VALID,
+      state:{user:verifiedUser,docs:{'sites/SITE123456789':site}}
+    });
+    t.after(() => page.w.close());
+    await page.tick(40);
+    assert.equal(page.doc.querySelector('.payment-price').hidden, true);
+    assert.ok(page.doc.querySelector('#accept-terms').closest('[hidden]'));
+    assert.equal(page.doc.querySelector('#return-panel').hidden, false);
+    assert.equal(page.calls.callable.length, 0);
+  }
+});
+
+test('pagamento limpa o aviso de aceite sem iniciar a contratação', async t => {
+  const page = await paymentPage(async () => ({processing:true}));
+  t.after(() => page.w.close());
+  const consent = page.doc.querySelector('#accept-terms');
+  consent.checked = false;
+  page.doc.querySelector('#pay-recurring').click();
+  assert.equal(page.doc.activeElement, consent);
+  assert.equal(consent.getAttribute('aria-invalid'), 'true');
+  consent.click();
+  assert.equal(consent.hasAttribute('aria-invalid'), false);
+  assert.equal(page.doc.querySelector('#payment-message').textContent, '');
+  assert.equal(page.calls.callable.length, 0);
+});
