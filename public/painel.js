@@ -148,6 +148,7 @@
     }
     const refresh=button('Atualizar situação',()=>load(true),true);
     async function load(force=false) {
+      let priority=2;
       refresh.disabled=true;
       steps.replaceChildren();
       row(true,'Site publicado');
@@ -161,6 +162,8 @@
         row(data.contact,'Telefone de contato');
         row(data.enabled,'Reservas ativadas');
         const ready=data.enabled && data.services && data.days && data.contact;
+        if (ready) priority=0;
+        else if (!data.enabled) priority=1;
         section.open=!ready;
         title.textContent=ready?'Sua agenda está aberta':'Seu site está no ar. Confira a agenda.';
         hint.textContent=ready?'Confira os horários no site antes de divulgar o link.':'Revise os itens pendentes, ative Receber agendamentos online e salve.';
@@ -169,7 +172,13 @@
         section.open=true;
         title.textContent='Confira a configuração da agenda';
         hint.textContent='Não foi possível conferir a agenda. Veja Receber agendamentos online em Configurar agenda.';
-      } finally { refresh.disabled=false; }
+      } finally {
+        refresh.disabled=false;
+        if (list.contains(section)) {
+          section.closest('.site-card').dataset.priority = priority;
+          orderCards();
+        }
+      }
     }
     section.append(title,steps,hint);
     if (!confirmed) section.append(link);
@@ -375,14 +384,33 @@
     else $('#empty-state').after(section);
   }
 
+  // Reuse the setup checks already made by each card. Keep checkout feedback first.
+  function orderCards() {
+    const rank = item => checkoutSite && item.id === 'site-card-' + checkoutSite ? -1 : Number(item.dataset.priority);
+    const ordered = Array.from(list.children).sort((a,b) =>
+      rank(a) - rank(b) || Number(a.dataset.recency) - Number(b.dataset.recency));
+    const focused = document.activeElement;
+    ordered.forEach((item,i) => {
+      if (list.children[i] !== item) list.insertBefore(item,list.children[i]);
+    });
+    if (list.contains(focused) && document.activeElement !== focused) focused.focus({preventScroll:true});
+  }
+
   function render() {
     if (!(loaded.sites && loaded.subs)) return;
     $("#loading-state").hidden = true;
     list.replaceChildren();
     const sorted = [...sites].sort((a, b) =>
-      Number(b.id === checkoutSite) - Number(a.id === checkoutSite) ||
       (b.data.updatedAt?.toMillis?.() || 0) - (a.data.updatedAt?.toMillis?.() || 0));
-    for (const s of sorted) list.append(card(s.id, s.data));
+    sorted.forEach(({id,data},i) => {
+      const item = card(id,data);
+      const draft = !data.published && !data.testPublication && !data.subscriptionId &&
+        (!data.subscriptionStatus || data.subscriptionStatus === 'none');
+      item.dataset.priority = data.published && !data.testPublication ? 1 : draft ? 3 : 2;
+      item.dataset.recency = i;
+      list.append(item);
+    });
+    orderCards();
     arrangeTeams();
   }
 

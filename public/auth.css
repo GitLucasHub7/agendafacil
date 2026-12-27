@@ -232,3 +232,6 @@ dialog form .btn.secondary{color:#882f26;border-color:#ae776d}
   .panel-footer {gap:7px;font-size:13px}
 }
 @media(max-width:355px) {.welcome svg {display:none}}
+
+.signup-docs {display:flex;flex-wrap:wrap;gap:4px 16px}
+.signup-docs a {display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#205c42;font-weight:700;text-underline-offset:3px}

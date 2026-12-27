@@ -37,10 +37,29 @@ article label{margin-top:20px;border-top:1px solid #dae3da;padding-top:16px}
 #ticket-status span{display:block;font:600 16px/1.8 monospace;user-select:all}
 #refund-fields{min-width:0;border:1px solid #c7d6cb;border-radius:12px;padding:12px}#refund-fields label{margin-top:10px}#refund-fields select{max-width:100%;min-width:0}
 
-.help-center .help-intro {margin:-4px 0 24px;max-width:58ch;color:#405e4d}
+
 .help-center nav {border:0;gap:6px;padding:5px;background:#e6efe7;border-radius:14px}
 .help-center nav button {border:0;border-radius:10px;color:#304d3d;padding:10px 6px}
 .help-center nav [aria-pressed=true] {background:#245c42;color:white}
 .help-center :is(article,#ticket-form) {box-shadow:0 5px 18px #13392509}
 .help-center :focus-visible {outline-color:#16633f}
 @media(max-width:370px){.help-center nav {display:grid;grid-template-columns:minmax(0,1fr)}}
+
+.help-center {background:#f5f8f4;color:#163c2c;font-family:'DM Sans',Arial,sans-serif}
+.help-center header {max-width:none;background:white;padding:6px max(4%,(100% - 704px)/2)}
+.help-center a {display:inline-flex;align-items:center;min-height:44px;padding:6px 0;font-weight:700;color:#205c42}
+.help-center .help-brand {gap:7px;font-size:18px;letter-spacing:-.7px;text-decoration:none;color:#163c2c}
+.help-brand span {background:#205c42;color:white;border-radius:9px;width:30px;text-align:center;font:bold 25px/30px Georgia,serif}
+.help-hero {display:grid;grid-template-columns:1fr 92px;column-gap:12px;align-items:center;margin:20px 0;background:#deefe3;border-radius:18px;padding:22px 24px 12px}
+.help-hero h1 {font:600 clamp(29px,5vw,40px)/1.12 'Playfair Display',Georgia,serif;margin:0;letter-spacing:-.035em}
+.help-hero svg {grid-area:1/2/4/3;width:100%}
+.help-hero p {margin:10px 0 0;color:#355643}
+.help-hero a {justify-self:start}
+.ticket-empty {margin:16px 0;border:1px solid #d9e5db;border-radius:16px;background:white;padding:24px 18px;text-align:center;box-shadow:0 5px 18px #13392509}
+.ticket-empty p {margin:6px auto 0;max-width:42ch;color:#506659}
+@media(max-width:540px){
+  .help-center main {padding-inline:4%}
+  .help-hero {grid-template-columns:minmax(0,1fr) 56px;margin:14px 0;padding:18px 16px 8px}
+  .help-hero svg {grid-area:1/2}
+  .help-hero p,.help-hero a {grid-column:1/-1}
+}

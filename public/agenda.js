@@ -216,6 +216,25 @@
   }
 
   let staff = false;
+  const nav = $('.agenda-nav');
+  const links = Array.from(nav.querySelectorAll('a'));
+  const sections = links.map(link => $(link.hash));
+  let marked = -1;
+  function markSection() {
+    if (staff || !nav.offsetHeight) return;
+    const threshold = nav.getBoundingClientRect().bottom + 24;
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    let current = sections.length - 1;
+    while (!atEnd && current > 0 && sections[current].getBoundingClientRect().top > threshold) current--;
+    if (marked === current) return;
+    marked = current;
+    links.forEach((link,i) => {
+      if (i === current) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('scroll', markSection, {passive:true});
+  window.addEventListener('resize', markSection);
   let accessTimer;
   const denied = err => ['not-found', 'unauthenticated', 'permission-denied'].includes(err.code?.replace('functions/', ''));
   function clearStaff(text) {
@@ -318,7 +337,7 @@
       if (current === sequence) {
         if (denied(err)) {
           document.querySelectorAll('[data-owner-only]').forEach(el => { el.hidden = true; });
-          clearStaff(staff ? accessEnded : 'Não foi possível acessar esta agenda. Confira seu acesso em Meus sites.');
+          clearStaff(staff ? accessEnded : 'Não foi possível acessar esta agenda. Confira seu acesso em Meu painel.');
           return;
         }
         list.replaceChildren(node('p', 'Não foi possível carregar as reservas. Use Atualizar para tentar novamente.'));
@@ -564,4 +583,5 @@
     }
   });
   await load();
+  markSection();
 })();

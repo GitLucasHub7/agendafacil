@@ -4,9 +4,13 @@
   history.replaceState(null,'',location.pathname);
   document.addEventListener('DOMContentLoaded',()=>{
     const el=id=>document.getElementById(id);
-    const invalid='Link inválido ou expirado. Abra o link completo que você salvou.';
-    if (extra !== undefined || !slug || ![bookingId,token].every(v=>/^[a-f0-9]{64}$/.test(v))) {
+    const invalid='Link inválido ou expirado.';
+    function explainLink() {
       el('state').textContent=invalid;
+      el('link-help').hidden=false;
+    }
+    if (extra !== undefined || !slug || ![bookingId,token].every(v=>/^[a-f0-9]{64}$/.test(v))) {
+      explainLink();
       return;
     }
     const page=el('site-preview');
@@ -86,7 +90,8 @@
         el('initial').textContent='a';
         page.removeAttribute('style');
         page.classList.remove('strong-contrast');
-        el('state').textContent=gone?invalid:action==='cancel'
+        if (gone) explainLink();
+        else el('state').textContent=action==='cancel'
           ?'Não foi possível verificar o cancelamento. Consulte novamente para saber se a reserva continua ativa.'
           :'Não foi possível consultar sua reserva agora. Tente novamente.';
         el('retry').hidden=gone;

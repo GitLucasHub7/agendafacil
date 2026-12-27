@@ -138,7 +138,12 @@
       more.hidden=!cursor;
       if (!append) { cards.clear(); list.replaceChildren(); }
       for (const ticket of data.tickets) if (!cards.has(ticket.id)) list.append(card(ticket,data.staff));
-      if (!cards.size) list.textContent='Você ainda não tem chamados.';
+      if (!cards.size) {
+        const empty=node('div','','ticket-empty');
+        empty.append(node('strong',data.staff?'Fila de atendimento vazia':'Você ainda não tem chamados.'),
+          node('p',data.staff?'Novas solicitações aparecerão aqui.':'Toque em “Solicitar ajuda” para falar com a equipe. Seu protocolo aparecerá aqui.'));
+        list.replaceChildren(empty);
+      }
       $('count').textContent=data.staff?'Fila de atendimento':'Últimas conversas';
       $('inbox').textContent=data.staff?'Atendimentos':'Acompanhar solicitações';
       notice.textContent=success;

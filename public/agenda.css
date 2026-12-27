@@ -270,8 +270,6 @@
   .agenda-hero svg {width:72px;height:auto}
   .agenda-meta {font-size:14px;margin-top:6px}
   .agenda-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
-  .agenda-nav a {padding:12px 2px}
-  .agenda-nav a span {display:none}
   .agenda-layout {margin:14px 0 18px}
   .agenda-shell .settings-card {margin-top:18px}
   .agenda-shell input[type=date] {padding:10px}
@@ -286,4 +284,16 @@
   .agenda-nav a,.back-link {font-size:13px}
   .agenda-shell .appointment {grid-template-columns:minmax(0,1fr);gap:5px}
   .appointment button {width:100%}
+}
+
+@media (max-width:760px) {
+  .agenda-nav {
+    position:sticky;top:0;z-index:5;background:#f5f8f4;
+    padding:7px 0;margin:7px 0;box-shadow:0 6px 10px -10px #163c2c66;
+  }
+  .agenda-nav a {display:grid;place-items:center;min-height:46px;padding:6px 2px}
+  .agenda-nav a span {display:none}
+  .agenda-nav a[aria-current="location"] {background:#205c42;color:white;border-color:#205c42}
+  html:has(.agenda-nav [data-owner-only]:not([hidden])) {scroll-padding-top:66px}
+  .agenda-card {scroll-margin-top:6px}
 }

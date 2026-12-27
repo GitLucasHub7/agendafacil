@@ -66,7 +66,8 @@ aside,.info-section { scroll-margin-top:16px }
   .info-hero { grid-template-columns:1fr 72px; column-gap:10px; padding:20px; margin-bottom:14px }
   .info-hero svg { grid-area:1/2 }
   .info-hero p,.help-actions { grid-column:1/-1 }
-  .contact a { display:inline-block; padding:8px 0 }
+  .contact { display:flex; flex-wrap:wrap; align-items:center; gap:0 16px }
+  .contact a { display:inline-flex; align-items:center; min-height:44px }
   .contact { padding:8px 16px }
   .info-section { padding:20px }
 }
