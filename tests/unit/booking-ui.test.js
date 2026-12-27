@@ -82,6 +82,8 @@ test('agenda desativada remove catálogo fictício e não oferece reserva', asyn
   await p.w.initBooking({ name: 'Negócio' });
   assert.equal(p.doc.querySelector('#booking-form').hidden, true);
   assert.equal(p.doc.querySelector('#preview-service-list').children.length, 0);
+  assert.equal(p.doc.querySelector('#hero-cta').hidden, true);
+  assert.equal(p.doc.querySelector('.preview-services').hidden, true);
   assert.match(p.doc.querySelector('#booking-message').textContent, /ainda não abriu/);
   p.w.close();
 });
@@ -319,4 +321,53 @@ test('agenda de funcionário limpa reservas em segundo plano e revalida ao volta
   await p.tick(40);
   assert.equal(appointment(), null);
   assert.match(p.doc.querySelector('#appointments').textContent, /encerrado ou pausado/);
+});
+
+test('catálogo público sincroniza o serviço nos dois sentidos e descarta o horário da escolha anterior', async t => {
+  const services = [
+    { id:'service1', name:'Corte', duration:45, priceCents:4000 },
+    { id:'service2', name:'Barba', duration:30, priceCents:2500 }
+  ];
+  const p = await loadPage('site.html', { url:'https://example.test/s/negocio', scripts:['render-shared.js','booking.js'],
+    state:{ callables:{ getBookingAvailability: async b => b.date
+      ? { slots:[b.serviceId === 'service1' ? '09:00' : '11:00'] }
+      : { enabled:true, today:'2026-11-19', lastDate:'2026-12-19', services } } }
+  });
+  t.after(() => p.w.close());
+  const get = id => p.doc.getElementById(id);
+  get('booking-box').scrollIntoView = () => {};
+  await p.w.initBooking({});
+  const [first, second] = get('preview-service-list').children;
+  assert.match(second.textContent, /30 min/);
+  assert.match(second.textContent, /25,00/);
+  get('booking-time').value = '09:00';
+  get('booking-time').dispatchEvent(new p.w.Event('change'));
+  second.click();
+  await p.tick();
+  assert.equal(get('booking-service').value, 'service2');
+  assert.equal(get('booking-time').value, '');
+  assert.equal(get('booking-time').options[1].value, '11:00');
+  assert.equal(get('booking-submit').disabled, true);
+  assert.equal(second.getAttribute('aria-pressed'), 'true');
+  get('booking-service').value = 'service1';
+  get('booking-service').dispatchEvent(new p.w.Event('change', { bubbles:true }));
+  await p.tick();
+  assert.equal(first.getAttribute('aria-pressed'), 'true');
+  assert.equal(second.getAttribute('aria-pressed'), 'false');
+  assert.equal(p.calls.callable.every(([name]) => name === 'getBookingAvailability'), true);
+});
+
+test('página pública mantém as cores e contrasta o texto do botão com a cor escolhida', async t => {
+  for (const [background,primary,ink] of [['#152220','#efc380','#000'],['#fff2f7','#752147','#fff'],['#777777','#ffff00','#000']]) {
+    const p = await loadPage('site.html', { url:'https://example.test/s/negocio', scripts:['render-shared.js','booking.js'],
+      state:{ callables:{ getBookingAvailability: async () => ({enabled:false}) } } });
+    t.after(() => p.w.close());
+    const root = p.doc.getElementById('site-preview');
+    const site = { background, primary };
+    p.w.AgendaFacilRender.renderSiteInto(root, site);
+    await p.w.initBooking(site);
+    assert.equal(root.style.getPropertyValue('--site-bg'), background);
+    assert.equal(root.style.getPropertyValue('--primary'), primary);
+    assert.equal(root.style.getPropertyValue('--on-primary'), ink);
+  }
 });

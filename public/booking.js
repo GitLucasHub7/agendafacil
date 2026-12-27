@@ -1,5 +1,27 @@
 (function () {
   window.initBooking = async function (site) {
+    // As cores do negócio vêm do renderizador. Ajuste só a tinta para manter a leitura.
+    const preview = document.getElementById('site-preview');
+    function luminance(hex) {
+      const [r, g, b] = hex.slice(1).match(/../g).map(pair => {
+        const v = parseInt(pair, 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    // 0,179 é o ponto em que preto e branco têm o mesmo contraste.
+    const light = luminance(preview.style.getPropertyValue('--site-bg') || '#161514');
+    const accent = luminance(preview.style.getPropertyValue('--primary') || '#c89b3c');
+    preview.style.setProperty('--on-primary', accent > 0.179 ? '#000' : '#fff');
+    if (light > 0.07 && light < 0.45) {
+      preview.style.setProperty('--site-text', light > 0.179 ? '#000' : '#fff');
+      preview.classList.add('strong-contrast');
+    }
+    if ((Math.max(light, accent) + 0.05) / (Math.min(light, accent) + 0.05) >= 5) {
+      preview.style.setProperty('--accent-text', 'var(--primary)');
+    }
+    if (light >= 0.45) preview.style.setProperty('--site-text', '#24221e');
+    preview.style.colorScheme = light > 0.179 ? 'light' : 'dark';
     const box = document.getElementById('booking-box');
     const message = document.getElementById('booking-message');
     const form = document.getElementById('booking-form');
@@ -52,11 +74,20 @@
       } catch (err) { if (current === sequence) { clearTimes('Indisponível'); message.textContent = errorText(err); } }
     }
     box.hidden = false;
-    for (const id of ['hero-cta', 'preview-booking-button']) document.getElementById(id).addEventListener('click', () => { box.scrollIntoView({ behavior: 'smooth' }); service.focus(); });
+    function goToForm(target) {
+      box.scrollIntoView({ block: 'start' });
+      if (!form.hidden) target.focus({ preventScroll: true });
+    }
+    for (const id of ['hero-cta', 'preview-booking-button']) {
+      document.getElementById(id).addEventListener('click', () => goToForm(service));
+    }
     document.getElementById('preview-dates').hidden = true;
     // O catálogo público usa exclusivamente os preços e serviços confirmados pelo dono.
     const list = document.getElementById('preview-service-list');
     list.replaceChildren();
+    function markSelection() {
+      for (const row of list.children) row.setAttribute('aria-pressed', String(row.value === service.value));
+    }
     try {
       const data = await call('getBookingAvailability', { slug });
       showPolicy(data);
@@ -80,27 +111,46 @@
         document.getElementById('business-map-link').href = map.href;
         document.getElementById('business-location').hidden = false;
       }
-      if (!data.enabled) { message.textContent = 'O estabelecimento ainda não abriu a agenda online.'; form.hidden = true; return; }
+      function unavailable(text) {
+        form.hidden = true;
+        message.textContent = text;
+        document.getElementById('hero-cta').hidden = true;
+        document.querySelector('.site-nav-book').textContent = 'Ver agenda';
+      }
+      if (!data.enabled) return unavailable('O estabelecimento ainda não abriu a agenda online.');
       professionals = data.professionals || [];
       document.getElementById('booking-professional-field').hidden = !data.team;
       professional.required = !!data.team;
       professional.replaceChildren(new Option('Escolha quem vai atender', ''));
       for (const p of professionals) professional.add(new Option(p.name, p.id));
-      if (data.team && !professionals.length) { message.textContent = 'Nenhum profissional disponível no momento. Fale com o estabelecimento.'; form.hidden = true; return; }
+      if (data.team && !professionals.length) return unavailable('Nenhum profissional disponível no momento. Fale com o estabelecimento.');
       catalog = data.services;
       for (const item of catalog) {
         const price = (item.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         service.add(new Option(`${item.name} · ${item.duration} min · ${price}`, item.id));
-        const row = document.createElement('div'); row.className = 'preview-service-row';
-        for (const [tag, text] of [['span', '◷'], ['b', item.name], ['small', price]]) { const el = document.createElement(tag); el.textContent = text; row.append(el); }
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'preview-service-row';
+        row.value = item.id;
+        row.addEventListener('click', () => {
+          if (submitting || confirmed) return;
+          if (service.value !== item.id) {
+            service.value = item.id;
+            service.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          goToForm(professional.required && !professional.value ? professional : date);
+        });
+        for (const [tag, text] of [['b', item.name], ['span', item.duration + ' min'], ['small', price]]) { const el = document.createElement(tag); el.textContent = text; row.append(el); }
         list.append(row);
       }
       date.min = data.today; date.max = data.lastDate; date.value = data.today;
       form.hidden = false;
-      await loadSlots();
+      markSelection();
+      list.parentElement.hidden = !catalog.length;
     } catch (err) { message.textContent = errorText(err); return; }
     professional.addEventListener('change', loadSlots);
     date.addEventListener('change', loadSlots);
+    service.addEventListener('change', markSelection);
     service.addEventListener('change', loadSlots);
     time.addEventListener('change', () => { submit.disabled = !time.value; });
     form.addEventListener('change', () => { requestKey = crypto.randomUUID(); secret = null; });
@@ -177,6 +227,7 @@
         };
       }
       form.hidden = true;
+      preview.classList.add('booking-complete');
       details.hidden = false;
       message.textContent = 'Reserva confirmada!';
       message.focus();
@@ -198,6 +249,7 @@
         const result = await call('createBooking', { ...management, ...policy, slug, date: date.value, time: time.value, serviceId: service.value, ...(professional.value ? { professionalId: professional.value } : {}), name: document.getElementById('booking-name').value, phone: phone.value, consent: document.getElementById('booking-consent').checked, requestKey });
         if (result?.status === 'cancelled') {
           confirmed = true;
+          preview.classList.add('booking-complete');
           form.hidden = true;
           message.textContent = 'Esta reserva foi cancelada. Recarregue a página para reservar novamente.';
           message.focus();
@@ -218,5 +270,6 @@
         fields.disabled = false;
       } finally { submitting = false; }
     });
+    await loadSlots();
   };
 })();
