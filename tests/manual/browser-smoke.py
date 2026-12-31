@@ -71,7 +71,7 @@ def run(browser, width):
         if req.url == FAKE_CHECKOUT and req.is_navigation_request():
             checkout_requests.append(req.url)
             return route.fulfill(status=200,content_type="text/html; charset=utf-8",
-                                 body="<h1>Checkout fictício interceptado</h1>")
+                                 body="<!doctype html><meta charset=\"utf-8\"><h1>Checkout fict&#237;cio interceptado</h1>")
         url=urlparse(req.url)
         if f"{url.scheme}://{url.netloc}" != ORIGIN or req.method!="GET":
             unexpected.append(req.url)
