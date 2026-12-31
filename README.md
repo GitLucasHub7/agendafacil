@@ -71,6 +71,10 @@ flowchart LR
 
 Este repositório usa configuração fictícia. Tokens, contas de serviço, configurações de ambientes reais, relatórios internos e dados de usuários não fazem parte da entrega. As Functions recebem os segredos pelo Secret Manager; o navegador nunca recebe o token do Mercado Pago.
 
+- [Fluxo compartilhado das IAs](AGENTS.md)
+- [Estado atual](docs/ESTADO-ATUAL.md) e [decisões vigentes](docs/DECISOES.md)
+- [Testes de navegador e QA](docs/QA.md)
+- [Passagem entre sessões](PASSAGEM.md)
 - [Arquitetura e decisões](docs/ARQUITETURA.md)
 - [Como colocar no ar](docs/LANCAMENTO.md)
 - [Próximas entregas](ROADMAP.md)

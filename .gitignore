@@ -16,3 +16,8 @@ coverage/
 .DS_Store
 Thumbs.db
 
+
+# Preferências locais do Obsidian e ambiente Python de testes
+.obsidian/
+.venv/
+__pycache__/

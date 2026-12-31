@@ -1,4 +1,6 @@
-# Estado do lançamento
+# Estado do lançamento — histórico
+
+Para o checkout atual, consulte [docs/ESTADO-ATUAL.md](docs/ESTADO-ATUAL.md), as [decisões vigentes](docs/DECISOES.md) e a [passagem](PASSAGEM.md). As datas e verificações a seguir são registros históricos; valide pendências no código e ambiente aprovados antes de assumir seu estado.
 
 Atualizado em 25/11/2026. Este repositório usa configurações de exemplo; as credenciais ficam fora do GitHub.
 

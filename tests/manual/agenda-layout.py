@@ -1,9 +1,20 @@
+from argparse import ArgumentParser
 from datetime import datetime
 from pathlib import Path
 from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright
 
 # Starts only the fictitious preview. An ephemeral port avoids existing servers.
+parser = ArgumentParser(description="Teste de layout com dados locais fictícios")
+parser.add_argument("--browser", choices=("chromium", "webkit"), action="append",
+                    help="Motor a executar (omitir para executar os dois)")
+parser.add_argument("--chromium-executable", help="Caminho opcional de Chromium instalado")
+args = parser.parse_args()
+engines = args.browser or ["chromium", "webkit"]
+if args.chromium_executable and "chromium" not in engines:
+    parser.error("--chromium-executable exige o motor chromium")
+if args.chromium_executable and not Path(args.chromium_executable).is_file():
+    parser.error("Executável Chromium não encontrado")
 root = Path(__file__).resolve().parents[2]
 server = Popen(["node", "tests/manual/agenda-preview.js", "--random-port"],
                cwd=root, stdout=PIPE, text=True)
@@ -11,8 +22,9 @@ try:
     base = server.stdout.readline().strip().split("http://localhost:")[-1]
     url = "http://127.0.0.1:" + base
     with sync_playwright() as playwright:
-        for engine in (playwright.chromium, playwright.webkit):
-            options = {"channel": "chrome"} if engine.name == "chromium" else {}
+        for name in engines:
+            engine = getattr(playwright, name)
+            options = {"executable_path": args.chromium_executable} if name == "chromium" and args.chromium_executable else {}
             with engine.launch(**options) as browser:
                 for width in (320, 390, 430, 1280, 1366):
                     page = browser.new_page(viewport={"width": width, "height": 844},

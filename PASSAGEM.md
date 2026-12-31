@@ -1,3 +1,31 @@
+# PASSAGEM — continuação entre IAs
+
+Leia primeiro [AGENTS.md](AGENTS.md), [estado atual](docs/ESTADO-ATUAL.md), [decisões](docs/DECISOES.md) e [QA](docs/QA.md). Este arquivo reúne evidências de sessões; entradas antigas não são instruções vigentes quando o código ou as decisões atuais divergem. Não registre informações privadas aqui.
+
+## 31/12/2026 — memória compartilhada e preparo de QA
+
+- Branch de trabalho: `chore/memoria-ia-qa-20261231`, baseada em `6a6319b09cbf92f937b0c662a41aece4752ec18c`. Não altera a lógica de produção.
+- Adicionadas as regras comuns (AGENTS.md, CLAUDE.md), estado/decisões em docs/, instruções de QA, índice de continuidade e proteção das preferências locais do Obsidian. Histórico anterior preservado.
+- Node 22.24.0 e Java 21: `npm test` passou (311 unitários + 24 regras/integração + 2 integração local = 337). Emuladores encerrados. Verificações de publicação e recursos passaram. A auditoria de dependências raiz ainda exige revisão; a das Functions passou. Tratar achados detalhados em canal privado antes de publicar.
+- Playwright: preservado o teste de layout fictício existente, com opção explícita de motor e Chromium instalado. A instalação automatizada do Chromium não foi concluída neste ambiente; o WebKit baixado não iniciou por falta de dependências de sistema. Testes dos motores reais não confirmados. Consultar [QA](docs/QA.md) para repetir.
+- Próximo passo: repetir os testes de navegador em ambiente preparado e revisar a integração ao CI. Sempre respeitar as autorizações de homologação e publicação; não inferir aprovação pelo resultado.
+- Não houve deploy, merge, transações, acesso aos dados de clientes ou alterações no ambiente publicado.
+
+## Modelo para a próxima sessão (novas entradas no topo)
+
+- **Data e objetivo:**
+- **Branch/base/commit e estado da árvore:**
+- **O que mudou / arquivos:**
+- **Decisões confirmadas (ou link em docs/DECISOES.md):**
+- **Testes executados, ambiente e resultados:**
+- **O que não pôde ser verificado / riscos:**
+- **Próxima tarefa e bloqueadores reais:**
+- **Ações externas/publicação:** informar se não houve. Autorização para uma versão específica não vale para futuras publicações.
+
+Ao trocar de IA: indique este arquivo e peça à próxima IA que confirme a branch e o código, leia as regras e continue pela próxima tarefa. Não substitua o histórico anterior.
+
+---
+
 ## Publicação aprovada — cancelamento e conta
 
 Versão f4e9e1d na main e no AgendaFácil. Hosting 4b4f9a96efa7107c com 13 arquivos da revisão e 29 preservados. As cinco funções customerBooking, createBooking, manageBookings, getBookingAvailability e deleteAccount estão ativas com App Check habilitado. Os pacotes preservam os demais arquivos específicos de cada função em produção. A configuração de cancelamento online permanece desligada por padrão.
