@@ -165,3 +165,16 @@ test('Firestore local: dois cancelamentos pelo cliente liberam somente as célul
   assert.equal(await free(),true);
   await create();await cancel();assert.equal(await free(),false);
 });
+
+
+test("Firestore emulado: criações concorrentes preservam cota por conta", {timeout:30000}, async () => {
+  const owner = authFor("quota-local-synthetic");
+  const save = makeSaveSite({db,FieldValue});
+  const {MAX_SITES_PER_USER:MAX} = require("../../functions/lib/sites");
+  const data = {site:{...baseSite,name:"Cota local fictícia"}};
+  for(let i=0;i<MAX-1;i++) await save({auth:owner,data});
+  const result = await Promise.allSettled([save({auth:owner,data}),save({auth:owner,data})]);
+  assert.equal(result.filter(r=>r.status==="fulfilled").length,1);
+  assert.equal(result.find(r=>r.status==="rejected").reason.code,"resource-exhausted");
+  assert.equal((await db.collection("sites").where("ownerUid","==",owner.uid).get()).size,MAX);
+});

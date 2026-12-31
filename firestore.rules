@@ -29,8 +29,7 @@ service cloud.firestore {
       return (d.logo == 'upload'
               && d.logoImage is string
               && d.logoImage.size() <= 700000
-              && d.logoImage.split(',').size() == 2
-              && d.logoImage.split(',')[0] in ['data:image/png;base64', 'data:image/jpeg;base64', 'data:image/webp;base64'])
+              && d.logoImage.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$'))
           || (d.logo in ['initial', 'scissors', 'star', 'flower', 'heart', 'diamond', 'sun', 'moon', 'leaf', 'crown', 'sparkle'] && d.logoImage == '');
     }
     function validContent(d) {

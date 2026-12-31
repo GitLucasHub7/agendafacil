@@ -2,6 +2,16 @@
 
 Leia primeiro [AGENTS.md](AGENTS.md), [estado atual](docs/ESTADO-ATUAL.md), [decisões](docs/DECISOES.md) e [QA](docs/QA.md). Este arquivo reúne evidências de sessões; entradas antigas não são instruções vigentes quando o código ou as decisões atuais divergem. Não registre informações privadas aqui.
 
+## 31/12/2026 — QA, dependências e ensaio de recuperação (branch isolada)
+
+- Base da revisão: `de952ea46383445cd9754add0e97cf438c5efb0f`, branch `chore/memoria-ia-qa-20261231`. Alterações no lockfile de desenvolvimento e testes, sem atualizar SDKs das Functions, e melhorias de consistência de validações com regressões. Nenhuma mudança nos dados, campanhas ou configurações reais.
+- Validação local Node 22.24.0, Java 21: **340/340** (312 unitários + 26 regras/integração + 2 integração local). Verificações de publicação, recursos e diffs passaram. `npm audit` raiz e Functions retornaram zero vulnerabilidades conhecidas nesta consulta; não é garantia de ausência de falhas.
+- Chromium headless 152 instalado temporariamente fora do repositório: agenda responsiva aprovada nas larguras 320, 390, 430, 1280 e 1366; smoke de reserva, login, painel e acesso ao checkout fictício interceptado aprovado em 320, 390 e 1366. Rede externa bloqueada. Não houve WebKit confirmado nesta execução nem aparelho físico; registrar resultado do CI separadamente.
+- Backup: `npm run test:restore` criou 11 documentos sintéticos, exportou o snapshot, importou em novo processo do emulador, comparou os 11 integralmente e confirmou permissões após restauração. A rotina remove a cópia temporária; não restaura arquivos de clientes ou serviços da nuvem.
+- Workflow QA isolado preparado na branch, com validação, restauração sintética e Chromium/WebKit, sem deploy. [QA](docs/QA.md) contém os comandos.
+- Próximos passos: conferir a execução do CI; repetir WebKit, revisar as mudanças em branch e validar separadamente as integrações e restauração gerenciada em ambiente autorizado, antes de eventual publicação.
+- Sem deploy, merge, operações financeiras reais, gravações de produção ou alteração de contas. Os testes não equivalem a homologação do gateway, analytics ou recuperação gerenciada real.
+
 ## 31/12/2026 — memória compartilhada e preparo de QA
 
 - Branch de trabalho: `chore/memoria-ia-qa-20261231`, baseada em `6a6319b09cbf92f937b0c662a41aece4752ec18c`. Não altera a lógica de produção.

@@ -59,3 +59,12 @@ test("site publicado pode ser editado, mas o endereço (slug) não muda e a edi�
   assert.equal(db._store.get(`sites/${a.siteId}`).name, "Nome Totalmente Novo");
   assert.equal(db._store.get(`sites/${a.siteId}`).slug, "maicon-do-corte");
 });
+
+
+test("saveSite mantém cota do dono em criações concorrentes", async () => {
+  const { save, db } = setup();
+  for (let i=0; i<MAX_SITES_PER_USER-1; i++) await save({ auth:authFor("alice"), data:{site} });
+  const outcomes = await Promise.all([code(save({auth:authFor("alice"), data:{site}})), code(save({auth:authFor("alice"), data:{site}}))]);
+  assert.deepEqual(outcomes.sort(), ["ok","resource-exhausted"]);
+  assert.equal([...db._store.values()].filter(d => d.ownerUid === "alice").length, MAX_SITES_PER_USER);
+});

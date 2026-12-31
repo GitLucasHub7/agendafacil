@@ -16,11 +16,11 @@ O repositorio remoto preserva o historico do codigo publico. Uma copia local ind
 
 Guardar o bundle fora do repositorio. Ele inclui somente arquivos versionados: nao inclui credenciais, arquivos ignorados, alteracoes sem commit, contas Firebase, banco de dados ou agendamentos. A configuracao publica usa demonstracao; uma recuperacao de producao exige reconfigurar o ambiente privado.
 
-## Dados dos clientes: protecao ainda pendente
+## Dados dos clientes: backup e restauração
 
-Backup gerenciado e exportacao do Firestore podem gerar cobranca. Mesmo uma copia feita no computador consome leituras; nao e correto prometer que ela sera gratuita. Nenhum backup automatico de dados foi ativado sob a restricao de custo zero.
+Backup gerenciado e exportacao do Firestore podem gerar cobranca. Mesmo uma copia feita no computador consome leituras; nao e correto prometer que ela sera gratuita. O responsável conferiu a existência de backups gerenciados diários com retenção de sete dias em 31/12/2026. A verificação de metadados não confirma que a recuperação completa está homologada; restauração real exige nova base, avaliação de custos, janela e autorização.
 
-Antes de lancar para clientes, decidir a politica de backup dos dados e testar restauracao em ambiente separado. Nunca restaurar sobre producao sem validar integridade, acesso e versao do aplicativo. GitHub nao recupera reservas apagadas.
+O ensaio `npm run test:restore` exporta e importa apenas dados sintéticos entre dois processos de emulador e verifica integridade e permissões. Ver [QA](QA.md). Uma restauração gerenciada precisa ser validada em banco novo e isolado, com regras, índices, vínculos, aplicação e acessos conferidos. Não contemple Auth, segredos, Cloud Functions e configurações como se fizessem parte do backup do Firestore. Nunca restaurar sobre produção. GitHub nao recupera reservas apagadas.
 
 ## Quando o monitor falhar
 

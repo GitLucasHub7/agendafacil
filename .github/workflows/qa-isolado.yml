@@ -1,0 +1,59 @@
+name: QA isolado (sem deploy)
+on:
+  push:
+    branches: [chore/memoria-ia-qa-20261231]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qa-isolado-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      GCLOUD_PROJECT: demo-agendafacil
+      FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix functions ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check:publication && npm run check:assets
+      - run: npm test
+      - run: npm run test:restore
+      - run: npm audit --audit-level=moderate && npm --prefix functions audit --audit-level=moderate
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Instalar motores do Playwright na versão fixa
+        run: |
+          python3 -m venv "$RUNNER_TEMP/playwright-venv"
+          "$RUNNER_TEMP/playwright-venv/bin/python" -m pip install playwright==1.62.0
+          "$RUNNER_TEMP/playwright-venv/bin/python" -m playwright install --with-deps chromium webkit
+      - name: Agenda responsiva com reservas locais fictícias
+        run: '"$RUNNER_TEMP/playwright-venv/bin/python" tests/manual/agenda-layout.py'
+      - name: Reserva, login, painel e acesso ao checkout interceptado
+        run: '"$RUNNER_TEMP/playwright-venv/bin/python" tests/manual/browser-smoke.py'

@@ -246,3 +246,16 @@ test('support tickets and rate counters cannot be read or modified directly by a
    await assertFails(as(uid).doc(col+'/ticket').set({ownerUid:uid,status:'resolved'}));
  }
 });
+
+
+test("SPARK: formato do logo embutido permanece validado em criação e edição", async () => {
+  const ref = as(W).doc(`sites/${W}s1`);
+  for (const logoImage of ["data:image/png;base64,", "data:image/png;base64,!!", "data:image/png;base64,iV=BO", "data:image/png;base64,iVBO==="]) {
+    await assertFails(ref.set(newDoc(W,{logo:"upload",logoImage})));
+  }
+  await seedDraft(`${W}s1`);
+  for (const logoImage of ["data:image/png;base64,", "data:image/png;base64,!!", "data:image/png;base64,iV=BO"]) {
+    await assertFails(ref.update({logo:"upload",logoImage,updatedAt:ts()}));
+  }
+  await assertSucceeds(ref.update({logo:"upload",logoImage:"data:image/webp;base64,"+"A".repeat(699900),updatedAt:ts()}));
+});

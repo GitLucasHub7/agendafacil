@@ -57,21 +57,25 @@ function makeSaveSite({ db, FieldValue, afterSave, now = () => Date.now() }) {
     const { clean, slug } = validated;
 
     if (body.siteId === undefined || body.siteId === null) {
-      const owned = await db.collection("sites").where("ownerUid", "==", uid).get();
-      if (owned.size >= MAX_SITES_PER_USER) {
-        throw new HttpsError("resource-exhausted", `Limite de ${MAX_SITES_PER_USER} sites por conta atingido.`);
-      }
-      const ref = db.collection("sites").doc();
-      await ref.set({
-        ...clean,
-        slug,
-        ownerUid: uid,
-        published: false,
-        paymentStatus: "unpaid",
-        contentHash: contentHash(clean),
-        publishedHash: null,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
+      const sites = db.collection("sites");
+      const ref = sites.doc();
+      // Contagem e criação precisam observar a mesma transação para manter a cota.
+      await db.runTransaction(async tx => {
+        const owned = await tx.get(sites.where("ownerUid", "==", uid).limit(MAX_SITES_PER_USER));
+        if (owned.size >= MAX_SITES_PER_USER) {
+          throw new HttpsError("resource-exhausted", `Limite de ${MAX_SITES_PER_USER} sites por conta atingido.`);
+        }
+        tx.set(ref, {
+          ...clean,
+          slug,
+          ownerUid: uid,
+          published: false,
+          paymentStatus: "unpaid",
+          contentHash: contentHash(clean),
+          publishedHash: null,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
       });
       return { siteId: ref.id, slug, slugAvailable: await isSlugFree(db, slug, ref.id, now()), published: false, hasUnpublishedChanges: false };
     }

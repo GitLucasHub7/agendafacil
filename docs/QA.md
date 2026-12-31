@@ -29,6 +29,7 @@ Em ambiente Python isolado (por exemplo, um ambiente virtual fora do checkout):
 python -m pip install playwright==1.62.0
 python -m playwright install chromium webkit
 python tests/manual/agenda-layout.py
+python tests/manual/browser-smoke.py
 ```
 
 Em Linux, as dependências de sistema do Playwright podem ser necessárias. Não instale pacotes de sistema sem autorização.
@@ -44,11 +45,21 @@ O teste usa um servidor de prévia em porta aleatória e o encerra. Chromium/Web
 
 ### Evolução da cobertura
 
-- Manter o workflow existente como primeiro portão. A próxima etapa de CI é um job separado de navegador, sem credenciais/deploy, com Playwright e browsers instalados na versão travada, execução do script acima e relatórios apenas sintéticos. Verificar o job em branch/PR antes de depender dele. Ainda não configurado em Actions.
-- Expandir os testes de navegador para entrada, login/recuperação, agenda pública e painel, com emuladores/fictícios, e chegada à tela de pagamento sem finalizar cobrança.
+- Manter o workflow de validação existente como primeiro portão. O workflow `qa-isolado.yml` nesta branch acrescenta validação, restauração sintética e navegador, sem acesso a credenciais/deploy. Ele é disparado por push nesta branch, PR para main e execução manual quando disponível; verificar seus resultados em Actions.
+- O novo smoke de navegador carrega scripts reais com Firebase fictício; testa vitrine, consentimento para reservar, confirmação, entrada/recuperação, painel, aceite antes de alcançar um checkout fictício interceptado localmente e saída. O navegador bloqueia toda requisição de rede externa; não há pagamento, e-mail ou cadastro real.
 - Testes de regras e gateways simulados continuam necessários: o Playwright de layout não verifica a autorização no servidor.
 - Homologação remota, analytics e pagamento externo têm plano separado, requerem ambiente e autorização explícitos e não substituem regras/testes. Não execute esses fluxos em produção por padrão.
-- Validar restauração de backups em ambiente isolado e revisar achados de segurança de forma privada.
+- Repetir restauração sintética (`npm run test:restore`) depois de `npm test`. Revisar achados de segurança de forma privada.
+
+## Ensaio de backup local
+
+Depois de `npm test` (emulador já instalado), execute:
+
+```sh
+npm run test:restore
+```
+
+O script cria uma instância local dedicada `demo-agendafacil-recovery` com 11 documentos inteiramente fictícios, exporta com o recurso de backup do emulador, inicia outro processo local importando o snapshot e compara os documentos e permissões. O diretório temporário é removido no encerramento. Não é uma restauração de backup gerenciado da nuvem e não testa exportação de contas Auth, permissões IAM, segredos, configurações de rede ou Cloud Functions. Nunca aponte esses comandos para um projeto real.
 
 ## Registro de evidência
 

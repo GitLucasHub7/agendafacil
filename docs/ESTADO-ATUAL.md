@@ -10,6 +10,11 @@
 - Um workflow existente de validação (`validate.yml`) verifica publicação, recursos, testes e auditorias; não faz deploy. Outro workflow (`availability.yml`) verifica páginas públicas sem consultar dados de clientes.
 - A última alteração da base inspecionada prioriza agendas abertas e melhora navegação móvel, solicitações e orientação de reserva.
 
+## Revisão na branch de QA
+
+- Em 31/12/2026: revisão na branch isolada `chore/memoria-ia-qa-20261231` com 340 testes completos aprovados, dois audits sem alertas conhecidos, Chromium local e restauração sintética conferidos. Consulte o [registro da sessão](../PASSAGEM.md) para limites.
+- O workflow adicional `qa-isolado.yml` é exclusivo de validação e testes sem serviços reais, incluindo navegador e importação de documentos sintéticos; confira a execução antes de confiar nele. A branch não modifica a main nem a configuração implantada.
+
 ## Próximo trabalho
 
 - Manter documentação e passagem atualizadas, com referência a branch/commit.
